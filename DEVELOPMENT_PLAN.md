@@ -5,9 +5,9 @@ Rule: mark a step done only when it has actually been verified, and note how.
 
 ## Current status
 
-- **Current phase:** PHASE 0 closing / PHASE 1 mostly verified. Avito parsing (Phase 3 core) works as a test workflow.
+- **Current phase:** PHASE 0 closed. PHASE 1 mostly verified. Avito parsing (Phase 3 core) works as a test workflow.
 - **Last updated:** 2026-12-01
-- **First action for a new session:** audit the Ubuntu PC (`bliss@dell`, read-only) → then the OpenCode-restart recovery test. (User-confirmed order, 2026-12-01.)
+- **First action for a new session:** the OpenCode-restart recovery test (main PHASE 1 gap). (User-confirmed order, 2026-12-01.)
 
 ## Runtime reference (Raspberry Pi `pi5home`)
 
@@ -39,9 +39,9 @@ Rule: mark a step done only when it has actually been verified, and note how.
 
 ## Phase checklist
 
-- [ ] PHASE 0 — Environment audit
+- [x] PHASE 0 — Environment audit (closed 2026-12-01)
   - [x] Raspberry Pi read-only audit (2026-11-25, `docs/experiments/phase0-pi-audit.md`)
-  - [ ] Ubuntu PC audit — target confirmed: `bliss@dell` (user, 2026-12-01). Partially inspected read-only 2026-11-25 (Ubuntu 24.04.4, x86_64, `/var/www/mini/web_lab`); software/network inventory still missing.
+  - [x] Ubuntu PC audit (2026-12-01, read-only over SSH, `docs/experiments/phase0-dell-audit.md`) — key findings: disk 96% full, Playwright browsers not fetched, no VPN on the PC, Firefox = snap 161 + manual Beta 162.0b3, PostgreSQL 16 on localhost, repo 2 commits behind the Pi with HTTPS remote.
   - [x] Avito reachability — resolved: works via browser + profile; blocks were 403/429/439 (session-state / rate limit), cause documented.
 - [ ] PHASE 1 — Browser laboratory
   - [x] Firefox installation (ESR 153.7.0esr), profile creation, persistent profile, Playwright on ARM64, browser control, DOM inspection, profile locking
@@ -59,12 +59,11 @@ Rule: mark a step done only when it has actually been verified, and note how.
 
 ## Next steps
 
-1. **Audit the Ubuntu PC (`bliss@dell`)**, read-only: Python, Git, Firefox/Playwright, VNC, network/VPN, and repo state at `/var/www/mini/web_lab`. Do not change anything there without permission. Report to `docs/experiments/`. → closes PHASE 0.
-2. **OpenCode-restart recovery test**: a browser session started before an OpenCode restart must survive it (CLAUDE.md 16). → closes the main PHASE 1 gap.
-3. PHASE 1 leftovers: decide and fix the "browser stays open" deviation; user's VNC check-off.
-4. `domains-to-cidr` gaps (user's project `~/domains-to-cidr`): `failed-domains.txt` lists Avito CDN hosts that never resolve (the `www.`-prefixed names are wrong; `*.img.avito.st` resolves); `networks.txt` holds /24 entries while the tool docs say /20. VPN exception design: VPN on for LIVE, Avito networks as exceptions, user adds them manually.
-5. PHASE 2: browser control from both machines, profile locking across SSH.
-6. PHASE 3: research questions → schema extension; reliability runs.
+1. **OpenCode-restart recovery test**: a browser session started before an OpenCode restart must survive it (CLAUDE.md 16). → closes the main PHASE 1 gap.
+2. PHASE 1 leftovers: decide and fix the "browser stays open" deviation; user's VNC check-off.
+3. `domains-to-cidr` gaps (user's project `~/domains-to-cidr`): `failed-domains.txt` lists Avito CDN hosts that never resolve (the `www.`-prefixed names are wrong; `*.img.avito.st` resolves); `networks.txt` holds /24 entries while the tool docs say /20. VPN exception design: VPN on for LIVE, Avito networks as exceptions, user adds them manually.
+4. PHASE 2: browser control from both machines, profile locking across SSH. PC-side prerequisites from the audit: fetch Playwright browsers (needs disk space) and align the Playwright version with the Pi.
+5. PHASE 3: research questions → schema extension; reliability runs.
 
 ## Open decisions
 
@@ -79,4 +78,5 @@ Rule: mark a step done only when it has actually been verified, and note how.
 
 - `docs/decisions/avito-parsing-options.md` — parsing options + schema v0 (confirmed 2026-12-01).
 - `docs/experiments/phase0-pi-audit.md` — Pi audit (2026-11-25).
+- `docs/experiments/phase0-dell-audit.md` — Ubuntu PC audit (2026-12-01).
 - `docs/experiments/avito-access-recovery-2026-11-27.md` — root cause, recovery procedure, runbook (2026-11-27).
