@@ -5,13 +5,9 @@ Rule: mark a step done only when it has actually been verified, and note how.
 
 ## Current status
 
-- **Current phase:** PHASE 0–2 closed (2026-12-01), PHASE 3 (Avito parsing) in progress. Avito parsing (Phase 3 core) works as a test workflow with a persistent browser worker.
+- **Current phase:** PHASE 0–2 closed (2026-12-01), PHASE 3 (Avito parsing) in progress. Avito parsing (Phase 3 core) works as a test workflow with a persistent browser worker; reliability item closed 2026-12-01 (repeated runs, partial failure, duplicate detection over time).
 - **Last updated:** 2026-12-01
-- **First action for a new session** (handover 2026-12-01 ~22:05 +03:00): PHASE 3 real run #2 (duplicate detection over time). Do **not** run it before 22:25 +03:00 (45 min spacing after run #1 at 21:37 +03:00; user approved 2 real runs, spaced). State: browser worker pid 84096 / Firefox 84109 idle and warm on `~/browser-data/profiles/avito` (reuse it; `--status` to verify; one Firefox per profile, ever). Steps:
-  1. `DISPLAY=:0 ~/.venvs/web-lab-playwright/bin/python parsing/run_avito_search.py --pages 1 --out ~/browser-data/data/ph3-real-run2.jsonl` (workdir `/home/bliss/web_lab`). If a challenge pauses the run: name the parser's Firefox window (`~/browser-data/profiles/avito`) and wait for the user over VNC; never solve it, never mask automation (CLAUDE.md 8.3). If it will not clear, the approved recovery is `--stop`, delete the Avito cookies (exact command in `docs/experiments/avito-access-recovery-2026-11-27.md`), re-run — **ask the user before every reset**.
-  2. Compare: `~/.venvs/web-lab-playwright/bin/python tests/browser/worker_reliability_test.py --compare ~/browser-data/data/ph3-real-run1.jsonl ~/browser-data/data/ph3-real-run2.jsonl`.
-  3. Fill the pending sections of `docs/experiments/ph3-reliability-2026-12-01.md`, tick the PHASE 3 reliability item below (only what was verified), commit and push (`GIT_SSH_COMMAND='ssh -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=5 -o ServerAliveCountMax=3' git push origin main`).
-  Then: schema-extension decision with the user (seller, location, ad date, item id); optional minimal fix for the `--stop` bug (see Known issues).
+- **First action for a new session** (updated 2026-12-01 ~23:10 +03:00): PHASE 3 reliability is complete. Next is the **schema-extension decision with the user** (seller, location, ad date, item id — note: `item_id` also fixes cross-run dedup, see `docs/experiments/ph3-reliability-2026-12-01.md` "context token" caveat). Optional small fixes awaiting a go-ahead: (a) `--stop` during `waiting_for_human` + misleading "worker stopped" message, (b) `worker_reliability_test.py --compare` should compare canonical URLs, not raw hrefs, (c) run long jobs in the background so a challenge pause is reported while the wait window is open. Browser worker state: `--status` to inspect; one Firefox per `~/browser-data/profiles/avito`, ever. The avito profile was session-reset again on 2026-12-01 (31 cookies, user-approved) after a challenge would not clear.
 
 ## Runtime reference (Raspberry Pi `pi5home`)
 
@@ -45,6 +41,8 @@ Rule: mark a step done only when it has actually been verified, and note how.
 - Two Firefox profiles must not be confused: `~/.config/mozilla/firefox/dv1kd7y1.default-esr` is the user's own; `~/browser-data/profiles/avito` is the parser's.
 - `git push` to `git@github-web-lab` can hang on a stale SSH connection (~18 min observed 2026-12-01). Kill it and retry with `GIT_SSH_COMMAND='ssh -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=5 -o ServerAliveCountMax=3'`.
 - `run_avito_search.py --stop` cannot stop the worker while a job is in `waiting_for_human` (the stop flag is checked only between jobs): shutdown happens only after `max_wait` expires, and `cmd_stop` prints "worker stopped" misleadingly (its exit code 1 is correct). Not yet fixed (2026-12-01).
+- Avito `href` source values carry a per-run `?context=` token: the same listing has different raw hrefs in different runs. Cross-run dedup must use the canonical URL (query stripped) or the item id (2026-12-01, `docs/experiments/ph3-reliability-2026-12-01.md`). `worker_reliability_test.py --compare` still compares raw hrefs, so its cross-run `shared=` line undercounts.
+- A foreground parse run hides a challenge pause until `max_wait` expires (the PAUSED line appears only when the job ends). Run in the background and/or poll `--status` to notify the user while the wait window is open (2026-12-01 lesson).
 - A holder Firefox on `~/browser-data/profiles/dev-lifecycle` (pid 72973) may still be running from the restart-recovery test; `tests/browser/opencode_restart_test.py stop` shuts it down explicitly (2026-12-01).
 - Parse browser is owned by a detached worker (`parsing/run_avito_search.py`, jobs in `~/browser-data/data/avito-jobs/`). One worker per profile; `--status` to inspect, `--stop` to shut down. `parsing/avito_search_sample.py` is a superseded demo and cannot run while the worker holds the profile.
 
@@ -69,9 +67,9 @@ Rule: mark a step done only when it has actually been verified, and note how.
 - [ ] PHASE 3 — Avito parsing
   - [x] Connectivity, VPN behavior, DOM inspection, data identification, browser extraction, pagination, structured output (schema v0), human intervention
   - [ ] Research questions + schema extension (seller, location, ad date, item id)
-  - [ ] Reliability: repeated runs, duplicate detection over time, partial failures
+  - [x] Reliability: repeated runs, duplicate detection over time, partial failures (2026-12-01)
     - [x] Repeated runs + partial failure (2026-12-01, `tests/browser/worker_reliability_test.py` offline parts PASS: 5/5 mock runs in one browser session; broken job fails loudly (rc=1); worker continues with the next job).
-    - [ ] Duplicate detection over time: real run #1 PASS (50 rows; after an approved session-cookie reset — 37 Avito cookies deleted — when the challenge would not clear). Run #2 scheduled ~45 min later (automation), href comparison pending. `docs/experiments/ph3-reliability-2026-12-01.md`.
+    - [x] Duplicate detection over time (2026-12-01): run #1 PASS (50 rows, after an approved session-cookie reset — 37 Avito cookies deleted), run #2 PASS (50 rows, after a second approved reset — 31 cookies; first attempt hit an uncleanable challenge). Comparison: raw hrefs unstable across runs (per-run `context` token) → canonical URLs / item id: 10 shared, 80 unique over 68 min. `docs/experiments/ph3-reliability-2026-12-01.md`.
 - [ ] PHASE 4 — Website development
 - [ ] PHASE 5 — Optimization
 - [ ] PHASE 6 — Controlled autonomy
@@ -81,7 +79,7 @@ Rule: mark a step done only when it has actually been verified, and note how.
 1. ~~User's VNC check-off~~ — done 2026-12-01, PHASE 1 closed.
 2. `domains-to-cidr` gaps (user's project `~/domains-to-cidr`): `failed-domains.txt` lists Avito CDN hosts that never resolve (the `www.`-prefixed names are wrong; `*.img.avito.st` resolves); `networks.txt` holds /24 entries while the tool docs say /20. VPN exception design: VPN on for LIVE, Avito networks as exceptions, user adds them manually.
 3. PHASE 2: ~~browser control from both machines, profile locking across SSH; PC-side prerequisites (Playwright browsers + version alignment)~~ — closed 2026-12-01. Remaining UNKNOWNs and limits: `docs/experiments/ph2-cross-machine-control-2026-12-01.md`.
-4. PHASE 3: reliability runs — repeated runs + partial failure verified 2026-12-01; duplicate detection over time pending (run #2 + href comparison). Research questions → schema extension (seller, location, ad date, item id) still needs the user's decision.
+4. PHASE 3: reliability — complete 2026-12-01 (repeated runs, partial failure, duplicate detection over time). Next: research questions → schema extension (seller, location, ad date, **item id** — the last one also makes cross-run dedup explicit) needs the user's decision. Optional minimal fixes awaiting a go-ahead: `--stop` during human-wait, `--compare` canonical-URL dedup, background runs for challenge visibility.
 
 ## Open decisions
 
