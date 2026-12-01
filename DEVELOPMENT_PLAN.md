@@ -7,7 +7,11 @@ Rule: mark a step done only when it has actually been verified, and note how.
 
 - **Current phase:** PHASE 0–2 closed (2026-12-01), PHASE 3 (Avito parsing) in progress. Avito parsing (Phase 3 core) works as a test workflow with a persistent browser worker.
 - **Last updated:** 2026-12-01
-- **First action for a new session:** PHASE 3 reliability runs (schema extension needs the user's decision first — see Open decisions).
+- **First action for a new session** (handover 2026-12-01 ~22:05 +03:00): PHASE 3 real run #2 (duplicate detection over time). Do **not** run it before 22:25 +03:00 (45 min spacing after run #1 at 21:37 +03:00; user approved 2 real runs, spaced). State: browser worker pid 84096 / Firefox 84109 idle and warm on `~/browser-data/profiles/avito` (reuse it; `--status` to verify; one Firefox per profile, ever). Steps:
+  1. `DISPLAY=:0 ~/.venvs/web-lab-playwright/bin/python parsing/run_avito_search.py --pages 1 --out ~/browser-data/data/ph3-real-run2.jsonl` (workdir `/home/bliss/web_lab`). If a challenge pauses the run: name the parser's Firefox window (`~/browser-data/profiles/avito`) and wait for the user over VNC; never solve it, never mask automation (CLAUDE.md 8.3). If it will not clear, the approved recovery is `--stop`, delete the Avito cookies (exact command in `docs/experiments/avito-access-recovery-2026-11-27.md`), re-run — **ask the user before every reset**.
+  2. Compare: `~/.venvs/web-lab-playwright/bin/python tests/browser/worker_reliability_test.py --compare ~/browser-data/data/ph3-real-run1.jsonl ~/browser-data/data/ph3-real-run2.jsonl`.
+  3. Fill the pending sections of `docs/experiments/ph3-reliability-2026-12-01.md`, tick the PHASE 3 reliability item below (only what was verified), commit and push (`GIT_SSH_COMMAND='ssh -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=5 -o ServerAliveCountMax=3' git push origin main`).
+  Then: schema-extension decision with the user (seller, location, ad date, item id); optional minimal fix for the `--stop` bug (see Known issues).
 
 ## Runtime reference (Raspberry Pi `pi5home`)
 
@@ -41,6 +45,7 @@ Rule: mark a step done only when it has actually been verified, and note how.
 - Two Firefox profiles must not be confused: `~/.config/mozilla/firefox/dv1kd7y1.default-esr` is the user's own; `~/browser-data/profiles/avito` is the parser's.
 - `git push` to `git@github-web-lab` can hang on a stale SSH connection (~18 min observed 2026-12-01). Kill it and retry with `GIT_SSH_COMMAND='ssh -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=5 -o ServerAliveCountMax=3'`.
 - `run_avito_search.py --stop` cannot stop the worker while a job is in `waiting_for_human` (the stop flag is checked only between jobs): shutdown happens only after `max_wait` expires, and `cmd_stop` prints "worker stopped" misleadingly (its exit code 1 is correct). Not yet fixed (2026-12-01).
+- A holder Firefox on `~/browser-data/profiles/dev-lifecycle` (pid 72973) may still be running from the restart-recovery test; `tests/browser/opencode_restart_test.py stop` shuts it down explicitly (2026-12-01).
 - Parse browser is owned by a detached worker (`parsing/run_avito_search.py`, jobs in `~/browser-data/data/avito-jobs/`). One worker per profile; `--status` to inspect, `--stop` to shut down. `parsing/avito_search_sample.py` is a superseded demo and cannot run while the worker holds the profile.
 
 ## Phase checklist
