@@ -5,9 +5,9 @@ Rule: mark a step done only when it has actually been verified, and note how.
 
 ## Current status
 
-- **Current phase:** PHASE 0 closed, PHASE 1 complete pending the user's VNC check-off. Avito parsing (Phase 3 core) works as a test workflow with a persistent browser worker.
+- **Current phase:** PHASE 0 and PHASE 1 closed (2026-12-01), PHASE 2 in progress. Avito parsing (Phase 3 core) works as a test workflow with a persistent browser worker.
 - **Last updated:** 2026-12-01
-- **First action for a new session:** user's VNC check-off (closes PHASE 1), then PHASE 2 (browser control from both machines) or PHASE 3 reliability runs. (User-confirmed order, 2026-12-01.)
+- **First action for a new session:** PHASE 2 (browser control from both machines) — see Next steps. PHASE 1 closed by user's VNC check-off 2026-12-01.
 
 ## Runtime reference (Raspberry Pi `pi5home`)
 
@@ -48,13 +48,18 @@ Rule: mark a step done only when it has actually been verified, and note how.
   - [x] Raspberry Pi read-only audit (2026-11-25, `docs/experiments/phase0-pi-audit.md`)
   - [x] Ubuntu PC audit (2026-12-01, read-only over SSH, `docs/experiments/phase0-dell-audit.md`) — key findings: disk 96% full, Playwright browsers not fetched, no VPN on the PC, Firefox = snap 161 + manual Beta 162.0b3, PostgreSQL 16 on localhost, repo 2 commits behind the Pi with HTTPS remote.
   - [x] Avito reachability — resolved: works via browser + profile; blocks were 403/429/439 (session-state / rate limit), cause documented.
-- [ ] PHASE 1 — Browser laboratory
+- [x] PHASE 1 — Browser laboratory (closed 2026-12-01)
   - [x] Firefox installation (ESR 153.7.0esr), profile creation, persistent profile, Playwright on ARM64, browser control, DOM inspection, profile locking
   - [x] VNC human intervention (user-verified during security checks)
   - [x] Recovery after OpenCode restart (2026-12-01): live browser state (session cookie, localStorage) survived a client restart with a detached holder process; `opencode serve` restart inferred, not tested. `docs/experiments/opencode-restart-recovery-2026-12-01.md`
   - [x] Browser stays open after a task (2026-12-01): the worker keeps Firefox open between runs (verified: reuse across two mock runs + real 3-page run); shutdown is explicit (`--stop`). Old `parsing/avito_search_sample.py` still closes its own context — superseded demo, noted in its docstring.
-  - [ ] User's VNC check-off (final PHASE 1 sign-off)
+  - [x] User's VNC check-off (2026-12-01): user verified via VNC that the parser's Firefox window shows the mock page (6 rows) and stays open after the run. Demo run: mock pipeline PASS, 6/6 rows, `~/browser-data/data/mock-avito-vnc-checkoff.jsonl`.
 - [ ] PHASE 2 — OpenCode integration (both machines, no conflicting profile control)
+  - [x] PC-side prerequisites (2026-12-01): Playwright aligned 1.64.1 → 1.65.2 (matches the Pi), Playwright Firefox fetched on the PC (`~/.cache/ms-playwright`, 322 M). Disk cleanup skipped by user decision (3.9 G free on the PC).
+  - [x] Playwright Firefox works on the PC (2026-12-01): `profile_lock_test.py` PASS there (was UNKNOWN in the Phase 0 audit).
+  - [x] Combined control test (2026-12-01, `tests/browser/cross_machine_control_test.py`, all checks PASS): PC-originated job via the worker queue (6 rows mock), profile lock holds for PC-originated opens (throwaway PASS + real avito profile refused "already running"), PC-local browser concurrent with the Pi job, worker unharmed. `docs/experiments/ph2-cross-machine-control-2026-12-01.md`.
+  - [x] Repo sync on the PC (`git pull origin main`).
+  - [ ] User confirmation to close PHASE 2.
 - [ ] PHASE 3 — Avito parsing
   - [x] Connectivity, VPN behavior, DOM inspection, data identification, browser extraction, pagination, structured output (schema v0), human intervention
   - [ ] Research questions + schema extension (seller, location, ad date, item id)
@@ -65,9 +70,9 @@ Rule: mark a step done only when it has actually been verified, and note how.
 
 ## Next steps
 
-1. User's VNC check-off — final PHASE 1 sign-off (everything else in PHASE 1 is verified).
+1. ~~User's VNC check-off~~ — done 2026-12-01, PHASE 1 closed.
 2. `domains-to-cidr` gaps (user's project `~/domains-to-cidr`): `failed-domains.txt` lists Avito CDN hosts that never resolve (the `www.`-prefixed names are wrong; `*.img.avito.st` resolves); `networks.txt` holds /24 entries while the tool docs say /20. VPN exception design: VPN on for LIVE, Avito networks as exceptions, user adds them manually.
-3. PHASE 2: browser control from both machines, profile locking across SSH. PC-side prerequisites from the audit: fetch Playwright browsers (needs disk space) and align the Playwright version with the Pi.
+3. PHASE 2: ~~browser control from both machines, profile locking across SSH; PC-side prerequisites (Playwright browsers + version alignment)~~ — done 2026-12-01, pending the user's confirmation to close. Remaining UNKNOWNs and limits: `docs/experiments/ph2-cross-machine-control-2026-12-01.md`.
 4. PHASE 3: research questions → schema extension; reliability runs (the worker makes repeated runs cheap: browser and session cookies persist between runs).
 
 ## Open decisions
@@ -85,4 +90,5 @@ Rule: mark a step done only when it has actually been verified, and note how.
 - `docs/experiments/phase0-pi-audit.md` — Pi audit (2026-11-25).
 - `docs/experiments/phase0-dell-audit.md` — Ubuntu PC audit (2026-12-01).
 - `docs/experiments/opencode-restart-recovery-2026-12-01.md` — browser survives OpenCode restart (2026-12-01).
+- `docs/experiments/ph2-cross-machine-control-2026-12-01.md` — PHASE 2: browser control from both machines without profile conflicts (2026-12-01).
 - `docs/experiments/avito-access-recovery-2026-11-27.md` — root cause, recovery procedure, runbook (2026-11-27).
