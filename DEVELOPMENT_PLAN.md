@@ -5,13 +5,14 @@ Rule: mark a step done only when it has actually been verified, and note how.
 
 ## Current status
 
-- **Current phase:** PHASE 0 closed, PHASE 1 core verified (one leftover). Avito parsing (Phase 3 core) works as a test workflow.
+- **Current phase:** PHASE 0 closed, PHASE 1 complete pending the user's VNC check-off. Avito parsing (Phase 3 core) works as a test workflow with a persistent browser worker.
 - **Last updated:** 2026-12-01
-- **First action for a new session:** PHASE 1 leftovers — apply the detached-holder pattern to the parse runner ("browser stays open" deviation, CLAUDE.md 6.6), then the user's VNC check-off. (User-confirmed order, 2026-12-01.)
+- **First action for a new session:** user's VNC check-off (closes PHASE 1), then PHASE 2 (browser control from both machines) or PHASE 3 reliability runs. (User-confirmed order, 2026-12-01.)
 
 ## Runtime reference (Raspberry Pi `pi5home`)
 
-- Parse: `~/.venvs/web-lab-playwright/bin/python parsing/run_avito_search.py [--pages N] [--auto-close] [--max-wait SECONDS]`
+- Parse: `~/.venvs/web-lab-playwright/bin/python parsing/run_avito_search.py [--pages N] [--max-wait SECONDS] [--auto-close] [--url URL] [--out PATH] [--status] [--stop]`. A detached worker owns the Firefox on the avito profile; runs reuse it (browser stays open between runs and across OpenCode restarts); `--stop` = explicit shutdown.
+- Offline pipeline check (no Avito traffic): `--url file://$PWD/tests/browser/mock_avito_search.html --out ~/browser-data/data/mock-avito-search.jsonl`.
 - Parser profile: `~/browser-data/profiles/avito` (mode 700, outside Git). One Firefox process per profile, ever.
 - Playwright venv: `~/.venvs/web-lab-playwright` — Playwright 1.65.2 + its Firefox build 159.0; curl_cffi 0.17.0. System Firefox ESR 153.7.0esr (apt).
 - Headed Playwright needs `DISPLAY=:0`, `XAUTHORITY=~/.Xauthority` (XWayland inside the labwc Wayland session). The script sets these itself.
@@ -26,7 +27,8 @@ Rule: mark a step done only when it has actually been verified, and note how.
 - Persistent profiles: localStorage and expiry-cookies survive restart; session cookies do NOT (local-server test).
 - Profile locking: `tests/browser/profile_lock_test.py` PASS (2026-11-27).
 - Avito access rules: browser + persistent profile works; plain HTTP and TLS-impersonated HTTP are rejected (403/429/439). The block is session-state based (fresh profile = 200 from same IP/automation). `docs/experiments/avito-access-recovery-2026-11-27.md`.
-- Avito parse: `parsing/run_avito_search.py` PASS — 2026-11-27 (1 page, 50 rows), 2026-12-01 (2 pages via site pagination links, 100 rows, 0 duplicate hrefs, 100/100 prices normalized).
+- Avito parse: `parsing/run_avito_search.py` PASS — 2026-11-27 (1 page, 50 rows), 2026-12-01 (2 pages via site pagination links, 100 rows, 0 duplicate hrefs, 100/100 prices normalized), 2026-12-01 worker model (3 pages, 150 rows, 0 duplicate hrefs, 150/150 prices normalized).
+- Browser worker model (CLAUDE.md 6.4-6.6): detached worker owns the avito-profile Firefox; job queue; reuse across runs; explicit `--stop`. Offline mock pipeline PASS, reuse PASS, shutdown PASS (2026-12-01, `tests/browser/mock_avito_search.html`).
 - Schema v0 confirmed by user 2026-12-01: `title, price_raw, price_value, price_note, href, page` + metadata. Raw kept beside normalized. Recorded in `docs/decisions/avito-parsing-options.md`.
 - Human intervention via VNC: user completed Avito security checks through VNC (2026-11-25, and 2026-11-27 after a wrong-window mistake — the runbook now names the exact window).
 
@@ -38,6 +40,7 @@ Rule: mark a step done only when it has actually been verified, and note how.
 - Never mask `navigator.webdriver`, never solve challenges (CLAUDE.md 8.3). The Avito official API is excluded (user decision 2026-11-25).
 - Two Firefox profiles must not be confused: `~/.config/mozilla/firefox/dv1kd7y1.default-esr` is the user's own; `~/browser-data/profiles/avito` is the parser's.
 - `git push` to `git@github-web-lab` can hang on a stale SSH connection (~18 min observed 2026-12-01). Kill it and retry with `GIT_SSH_COMMAND='ssh -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=5 -o ServerAliveCountMax=3'`.
+- Parse browser is owned by a detached worker (`parsing/run_avito_search.py`, jobs in `~/browser-data/data/avito-jobs/`). One worker per profile; `--status` to inspect, `--stop` to shut down. `parsing/avito_search_sample.py` is a superseded demo and cannot run while the worker holds the profile.
 
 ## Phase checklist
 
@@ -49,7 +52,8 @@ Rule: mark a step done only when it has actually been verified, and note how.
   - [x] Firefox installation (ESR 153.7.0esr), profile creation, persistent profile, Playwright on ARM64, browser control, DOM inspection, profile locking
   - [x] VNC human intervention (user-verified during security checks)
   - [x] Recovery after OpenCode restart (2026-12-01): live browser state (session cookie, localStorage) survived a client restart with a detached holder process; `opencode serve` restart inferred, not tested. `docs/experiments/opencode-restart-recovery-2026-12-01.md`
-  - [ ] Browser stays open after a task (scripts currently close it — known deviation from CLAUDE.md 6.6; runner keeps it open unless `--auto-close`)
+  - [x] Browser stays open after a task (2026-12-01): the worker keeps Firefox open between runs (verified: reuse across two mock runs + real 3-page run); shutdown is explicit (`--stop`). Old `parsing/avito_search_sample.py` still closes its own context — superseded demo, noted in its docstring.
+  - [ ] User's VNC check-off (final PHASE 1 sign-off)
 - [ ] PHASE 2 — OpenCode integration (both machines, no conflicting profile control)
 - [ ] PHASE 3 — Avito parsing
   - [x] Connectivity, VPN behavior, DOM inspection, data identification, browser extraction, pagination, structured output (schema v0), human intervention
@@ -61,10 +65,10 @@ Rule: mark a step done only when it has actually been verified, and note how.
 
 ## Next steps
 
-1. PHASE 1 leftovers: apply the detached-holder pattern (proven 2026-12-01) to `parsing/run_avito_search.py` — fixes the "browser stays open" deviation (CLAUDE.md 6.6) and makes parse runs survive OpenCode restarts; then the user's VNC check-off. Optional stronger recovery test: restart `opencode serve` itself and re-verify.
+1. User's VNC check-off — final PHASE 1 sign-off (everything else in PHASE 1 is verified).
 2. `domains-to-cidr` gaps (user's project `~/domains-to-cidr`): `failed-domains.txt` lists Avito CDN hosts that never resolve (the `www.`-prefixed names are wrong; `*.img.avito.st` resolves); `networks.txt` holds /24 entries while the tool docs say /20. VPN exception design: VPN on for LIVE, Avito networks as exceptions, user adds them manually.
 3. PHASE 2: browser control from both machines, profile locking across SSH. PC-side prerequisites from the audit: fetch Playwright browsers (needs disk space) and align the Playwright version with the Pi.
-4. PHASE 3: research questions → schema extension; reliability runs.
+4. PHASE 3: research questions → schema extension; reliability runs (the worker makes repeated runs cheap: browser and session cookies persist between runs).
 
 ## Open decisions
 

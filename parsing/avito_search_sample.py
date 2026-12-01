@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """Alpha: parse one Avito search results page and validate the output.
 
+Superseded 2026-12-01 by parsing/run_avito_search.py (worker model: the browser
+stays open between runs). This demo launches and closes its own browser and
+cannot run while the worker holds the profile (the profile lock refuses).
+
 One navigation, saved persistent profile, no HTML saved. Output is JSONL with
 the fields below, written under ~/browser-data/data (outside Git).
 Needs a display for headed Firefox (on the Pi: DISPLAY=:0).

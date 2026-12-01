@@ -77,13 +77,15 @@ Do not assume root. Do not get around an approval requirement with another comma
 
 Stop and ask the user. One clear question is better than a wrong assumption.
 
-## 11. Avito test parse (runbook, verified 2026-11-27)
+## 11. Avito test parse (runbook, verified 2026-12-01)
 
-Run: `~/.venvs/web-lab-playwright/bin/python parsing/run_avito_search.py` (needs `DISPLAY=:0`, Wayland labwc session with XWayland). Add `--pages N` for pagination (follows the site's own page links), `--auto-close` for batch runs.
+Run: `~/.venvs/web-lab-playwright/bin/python parsing/run_avito_search.py` (needs `DISPLAY=:0`, Wayland labwc session with XWayland). Add `--pages N` for pagination (follows the site's own page links), `--status` for worker state, `--stop` for an explicit shutdown, `--auto-close` to shut down after the job.
 
-- It opens `~/browser-data/profiles/avito` in headed Firefox, navigates once to the search page, and PAUSES if Avito shows a challenge page. The user completes the challenge in that window over VNC; extraction continues in the same session. Never solve the challenge, never mask automation (CLAUDE.md 8.3).
+- A detached worker process owns the headed Firefox on `~/browser-data/profiles/avito` (one Firefox per profile, ever). Runs reuse the running worker, so the browser and its short-lived session cookies stay alive between runs and across OpenCode restarts. Shutdown is explicit: `--stop`.
+- The worker navigates once per page and PAUSES if Avito shows a challenge page. The user completes the challenge in that window over VNC; extraction continues in the same session. Never solve the challenge, never mask automation (CLAUDE.md 8.3).
 - When asking the user to act, name the exact window (the parser's profile). A second Firefox with the user's default profile is usually running; a challenge completed there does not help the parser.
 - Do not open the profile in two Firefox processes (CLAUDE.md 6.2).
 - Output is test data under `~/browser-data/data/` and `~/browser-data/logs/`, outside Git. Delete only with user approval.
 - If the challenge page appears on every run, the profile's session is flagged. With user approval, reset it by deleting the Avito cookies from the profile (exact command in `docs/experiments/avito-access-recovery-2026-11-27.md`, "Recovery procedure"). Never mask automation or solve challenges (CLAUDE.md 8.3).
 - Success is validated by content (cards, fields), not by HTTP status: Avito can deliver the real page after a self-resolving security check (439 + full content observed).
+- Offline pipeline check (no Avito traffic): `--url file://$PWD/tests/browser/mock_avito_search.html --out ~/browser-data/data/mock-avito-search.jsonl`.
