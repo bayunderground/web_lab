@@ -12,8 +12,12 @@ Output (outside Git, test data):
   ~/browser-data/logs/avito-search-requests.jsonl   request log (URL/status only)
 
 Usage:
-  ~/.venvs/web-lab-playwright/bin/python parsing/run_avito_search.py [--auto-close] [--max-wait SECONDS]
+  ~/.venvs/web-lab-playwright/bin/python parsing/run_avito_search.py \
+      [--pages N] [--auto-close] [--max-wait SECONDS]
 
+  --pages N      number of result pages to parse (default 1). Pagination
+                 follows the site's own page links; if a next-page link is
+                 missing the run stops and reports incomplete pagination.
   --auto-close   close the browser when done. Default: leave the browser open
                  and wait until the window is closed by hand (shutdown is an
                  explicit operation, CLAUDE.md section 6.6).
@@ -23,11 +27,22 @@ Usage:
 
 Exit code 0 = data extracted and validated, 1 = failed or human wait timed out.
 
-Rules honored: one navigation, no challenge solving by the agent, no cookie or
-storage clearing, no HTML saved, schema fields only (CLAUDE.md 7, 8.5).
+Rules honored: one navigation per page, no challenge solving by the agent, no
+cookie or storage clearing, no HTML saved, schema fields only (CLAUDE.md 7, 8.5).
+
+Output schema (v0, proposed - confirm before real data collection):
+  title            source text of the listing title
+  price_raw        source text of the price block
+  price_value      normalized integer amount (first amount in price_raw)
+  price_note       remainder of price_raw after the first amount
+                   (e.g. "от 35 723 ₽ в месяц" credit text, "от" prefix)
+  href             source link (relative, includes tracking params)
+  page             result page number
+  source_url, final_url, fetched_at, http_status   extraction metadata
 """
 import json
 import os
+import re
 import sys
 import time
 from datetime import datetime, timezone
@@ -65,6 +80,32 @@ ITEMS_JS = """
 """
 
 
+PAGINATION_JS = """
+(wantPage) => {
+  const re = new RegExp('[?&]p=' + wantPage + '(&|$)');
+  const hit = Array.from(document.querySelectorAll('a[href]'))
+    .map(a => a.getAttribute('href'))
+    .find(h => h && re.test(h));
+  return hit ? new URL(hit, location.origin).href : null;
+}
+"""
+
+PRICE_RE = re.compile(r"([\d\u00a0\u202f ]+)\s*₽")
+
+
+def normalize_price(raw):
+    """Return (price_value, price_note) from the source price text."""
+    if not raw:
+        return None, None
+    m = PRICE_RE.search(raw)
+    if not m:
+        return None, raw.strip() or None
+    digits = re.sub(r"\D", "", m.group(1))
+    value = int(digits) if digits else None
+    note = re.sub(r"\s+", " ", raw.replace(m.group(0), "", 1)).strip() or None
+    return value, note
+
+
 def is_blocked(html):
     return any(marker in html for marker in BLOCK_MARKERS)
 
@@ -92,6 +133,9 @@ def main():
     max_wait = WAIT_FOR_HUMAN_S
     if "--max-wait" in sys.argv:
         max_wait = int(sys.argv[sys.argv.index("--max-wait") + 1])
+    pages = 1
+    if "--pages" in sys.argv:
+        pages = max(1, int(sys.argv[sys.argv.index("--pages") + 1]))
     fetched_at = datetime.now(timezone.utc).isoformat()
     request_log = []
 
@@ -112,37 +156,60 @@ def main():
         page.on("request", on_request)
         page.on("response", on_response)
 
-        response = page.goto(SEARCH_URL, wait_until="domcontentloaded", timeout=60000)
-        page.wait_for_timeout(3000)
-        status = response.status if response else None
-        blocked = is_blocked(page.content())
+        out_rows = []
+        page_meta = []
+        current_url = SEARCH_URL
 
-        if blocked:
-            if not wait_for_human(page, max_wait):
-                print("RESULT: FAIL (challenge not cleared in time)", flush=True)
-                _write_request_log(request_log)
-                _close(ctx, auto_close)
-                return 1
-            page.wait_for_timeout(2000)
-            status = 200  # page state verified below by cards + markers
+        for page_no in range(1, pages + 1):
+            response = page.goto(current_url, wait_until="domcontentloaded", timeout=60000)
+            page.wait_for_timeout(3000)
+            status = response.status if response else None
+            blocked = is_blocked(page.content())
 
-        html = page.content()
-        rows = page.evaluate(ITEMS_JS, MAX_CARDS)
-        final_url = page.url
+            if blocked:
+                if not wait_for_human(page, max_wait):
+                    print("RESULT: FAIL (challenge not cleared in time)", flush=True)
+                    _write_request_log(request_log)
+                    _close(ctx, auto_close)
+                    return 1
+                page.wait_for_timeout(2000)
+
+            html = page.content()
+            rows = page.evaluate(ITEMS_JS, MAX_CARDS)
+            final_url = page.url
+            for r in rows:
+                value, note = normalize_price(r.get("price"))
+                out_rows.append({**r, "price_value": value, "price_note": note,
+                                 "page": page_no, "source_url": SEARCH_URL,
+                                 "final_url": final_url, "fetched_at": fetched_at,
+                                 "http_status": status})
+            page_meta.append({"page": page_no, "status": status,
+                              "url": final_url, "cards": len(rows)})
+
+            if page_no < pages:
+                next_url = page.evaluate(PAGINATION_JS, page_no + 1)
+                if not next_url:
+                    print(f"pagination: no link for page {page_no + 1}, stopping",
+                          flush=True)
+                    break
+                current_url = next_url
+
         _close(ctx, auto_close)
 
-    out_rows = [{**r, "source_url": SEARCH_URL, "final_url": final_url,
-                 "fetched_at": fetched_at, "http_status": status} for r in rows]
+    duplicate_hrefs = len(out_rows) - len({r["href"] for r in out_rows})
     checks = {
         # HTTP status is recorded per row but is not the success criterion:
         # Avito may deliver the real page after a self-resolving security check
         # (observed: initial document 439, full content, 50 cards).
         "not_blocked": not is_blocked(html),
         "cards_found": len(out_rows) > 0,
+        "pagination_complete": len(page_meta) == pages,
+        "cards_per_page": all(m["cards"] > 0 for m in page_meta),
         "titles_present": all(r["title"] for r in out_rows),
         "prices_present": all(r["price"] for r in out_rows),
         "hrefs_present": all(r["href"] for r in out_rows),
-        "hrefs_unique": len({r["href"] for r in out_rows}) == len(out_rows),
+        "hrefs_unique": duplicate_hrefs == 0,
+        "prices_normalized": all(r["price_value"] is not None for r in out_rows),
     }
 
     DATA_OUT.parent.mkdir(parents=True, exist_ok=True)
@@ -151,8 +218,11 @@ def main():
             f.write(json.dumps(r, ensure_ascii=False) + "\n")
     _write_request_log(request_log)
 
-    print("status:", status, "| final_url:", final_url)
+    for m in page_meta:
+        print(f"page {m['page']}: status {m['status']}, {m['cards']} cards, {m['url']}")
     print("rows:", len(out_rows), "->", DATA_OUT)
+    if duplicate_hrefs:
+        print("duplicate hrefs across pages:", duplicate_hrefs)
     for name, ok in checks.items():
         print(f"  {name}: {'ok' if ok else 'FAIL'}")
     print("request log:", len(request_log), "events ->", REQ_LOG)

@@ -79,7 +79,7 @@ Stop and ask the user. One clear question is better than a wrong assumption.
 
 ## 11. Avito test parse (runbook, verified 2026-11-27)
 
-Run: `~/.venvs/web-lab-playwright/bin/python parsing/run_avito_search.py` (needs `DISPLAY=:0`, Wayland labwc session with XWayland).
+Run: `~/.venvs/web-lab-playwright/bin/python parsing/run_avito_search.py` (needs `DISPLAY=:0`, Wayland labwc session with XWayland). Add `--pages N` for pagination (follows the site's own page links), `--auto-close` for batch runs.
 
 - It opens `~/browser-data/profiles/avito` in headed Firefox, navigates once to the search page, and PAUSES if Avito shows a challenge page. The user completes the challenge in that window over VNC; extraction continues in the same session. Never solve the challenge, never mask automation (CLAUDE.md 8.3).
 - When asking the user to act, name the exact window (the parser's profile). A second Firefox with the user's default profile is usually running; a challenge completed there does not help the parser.

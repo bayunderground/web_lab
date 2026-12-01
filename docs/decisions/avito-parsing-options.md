@@ -71,6 +71,22 @@ Labels: FACT = read in documentation or observed on the Pi. ASSUMPTION = not tes
 - Is Camoufox acceptable given the third-party binary, or should we stay with stock Firefox?
 - Research queries for QRATOR behaviour failed (web search unavailable). Only GitHub README pages were read.
 
+## Extraction schema v0 (confirmed 2026-12-01)
+
+| Field | Kind | Source |
+|---|---|---|
+| `title` | source | listing title text |
+| `price_raw` | source | price block text |
+| `price_value` | normalized | integer amount, first amount in `price_raw` |
+| `price_note` | derived | remainder of `price_raw` (e.g. "от", credit text "от 35 723 ₽ в месяц") |
+| `href` | source | relative link (tracking params kept) |
+| `page` | derived | result page number |
+| `source_url`, `final_url`, `fetched_at`, `http_status` | metadata | extraction record |
+
+Raw values are kept next to normalized ones (CLAUDE.md 8.5). The research
+questions that would extend the schema (seller, location, ad date, item id)
+are still open; changing the schema needs the user's decision.
+
 ## Network exceptions (done this session)
 
 - `~/domains-to-cidr/networks.txt`: appended `46.42.187.0/24` (static.avito.ru) and `151.236.103.0/24` (www.avito.st). Backup copy: `~/domains-to-cidr/networks.txt.bak-2026-11-25` (untracked, not in git). Also in `/tmp/opencode/`.
