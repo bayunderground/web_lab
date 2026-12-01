@@ -1,7 +1,7 @@
 # Avito parsing options (research, not yet tested)
 
-Date: 2026-11-25
-Status: Proposed. Nothing below is installed or tested on the Pi.
+Date: 2026-11-25 (updated 2026-12-01)
+Status: partially tested. Stock Firefox + Playwright is the chosen path (verified working). curl_cffi works against local content but Avito rejects plain HTTP (439). Camoufox not pursued: not needed. Avito official API excluded by user decision. Schema v0 confirmed below.
 Labels: FACT = read in documentation or observed on the Pi. ASSUMPTION = not tested. UNKNOWN = not determined.
 
 ## Context
