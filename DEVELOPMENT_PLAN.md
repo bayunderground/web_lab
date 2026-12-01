@@ -40,6 +40,7 @@ Rule: mark a step done only when it has actually been verified, and note how.
 - Never mask `navigator.webdriver`, never solve challenges (CLAUDE.md 8.3). The Avito official API is excluded (user decision 2026-11-25).
 - Two Firefox profiles must not be confused: `~/.config/mozilla/firefox/dv1kd7y1.default-esr` is the user's own; `~/browser-data/profiles/avito` is the parser's.
 - `git push` to `git@github-web-lab` can hang on a stale SSH connection (~18 min observed 2026-12-01). Kill it and retry with `GIT_SSH_COMMAND='ssh -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=5 -o ServerAliveCountMax=3'`.
+- `run_avito_search.py --stop` cannot stop the worker while a job is in `waiting_for_human` (the stop flag is checked only between jobs): shutdown happens only after `max_wait` expires, and `cmd_stop` prints "worker stopped" misleadingly (its exit code 1 is correct). Not yet fixed (2026-12-01).
 - Parse browser is owned by a detached worker (`parsing/run_avito_search.py`, jobs in `~/browser-data/data/avito-jobs/`). One worker per profile; `--status` to inspect, `--stop` to shut down. `parsing/avito_search_sample.py` is a superseded demo and cannot run while the worker holds the profile.
 
 ## Phase checklist
@@ -64,6 +65,8 @@ Rule: mark a step done only when it has actually been verified, and note how.
   - [x] Connectivity, VPN behavior, DOM inspection, data identification, browser extraction, pagination, structured output (schema v0), human intervention
   - [ ] Research questions + schema extension (seller, location, ad date, item id)
   - [ ] Reliability: repeated runs, duplicate detection over time, partial failures
+    - [x] Repeated runs + partial failure (2026-12-01, `tests/browser/worker_reliability_test.py` offline parts PASS: 5/5 mock runs in one browser session; broken job fails loudly (rc=1); worker continues with the next job).
+    - [ ] Duplicate detection over time: real run #1 PASS (50 rows; after an approved session-cookie reset — 37 Avito cookies deleted — when the challenge would not clear). Run #2 scheduled ~45 min later (automation), href comparison pending. `docs/experiments/ph3-reliability-2026-12-01.md`.
 - [ ] PHASE 4 — Website development
 - [ ] PHASE 5 — Optimization
 - [ ] PHASE 6 — Controlled autonomy
@@ -73,7 +76,7 @@ Rule: mark a step done only when it has actually been verified, and note how.
 1. ~~User's VNC check-off~~ — done 2026-12-01, PHASE 1 closed.
 2. `domains-to-cidr` gaps (user's project `~/domains-to-cidr`): `failed-domains.txt` lists Avito CDN hosts that never resolve (the `www.`-prefixed names are wrong; `*.img.avito.st` resolves); `networks.txt` holds /24 entries while the tool docs say /20. VPN exception design: VPN on for LIVE, Avito networks as exceptions, user adds them manually.
 3. PHASE 2: ~~browser control from both machines, profile locking across SSH; PC-side prerequisites (Playwright browsers + version alignment)~~ — closed 2026-12-01. Remaining UNKNOWNs and limits: `docs/experiments/ph2-cross-machine-control-2026-12-01.md`.
-4. PHASE 3: research questions → schema extension; reliability runs (the worker makes repeated runs cheap: browser and session cookies persist between runs).
+4. PHASE 3: reliability runs — repeated runs + partial failure verified 2026-12-01; duplicate detection over time pending (run #2 + href comparison). Research questions → schema extension (seller, location, ad date, item id) still needs the user's decision.
 
 ## Open decisions
 
@@ -91,4 +94,5 @@ Rule: mark a step done only when it has actually been verified, and note how.
 - `docs/experiments/phase0-dell-audit.md` — Ubuntu PC audit (2026-12-01).
 - `docs/experiments/opencode-restart-recovery-2026-12-01.md` — browser survives OpenCode restart (2026-12-01).
 - `docs/experiments/ph2-cross-machine-control-2026-12-01.md` — PHASE 2: browser control from both machines without profile conflicts (2026-12-01).
+- `docs/experiments/ph3-reliability-2026-12-01.md` — PHASE 3: worker reliability runs (2026-12-01).
 - `docs/experiments/avito-access-recovery-2026-11-27.md` — root cause, recovery procedure, runbook (2026-11-27).
