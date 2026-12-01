@@ -36,7 +36,9 @@ Usage:
                  page tests/browser/mock_avito_search.html). Default: Avito.
   --out PATH     test hook: write rows elsewhere (the request log follows).
   --status       show worker/browser state and the last result.
-  --stop         explicit shutdown: close the browser and the worker.
+  --stop         explicit shutdown: close the browser and the worker. Also
+                 aborts a human wait in progress (the job fails with "stop
+                 requested during challenge wait").
 
 Exit code 0 = data extracted and validated, 1 = failed or human wait timed out.
 
@@ -130,22 +132,30 @@ def is_blocked(html):
     return any(marker in html for marker in BLOCK_MARKERS)
 
 
-def wait_for_human(page, timeout_s):
-    """Watch the page (local DOM reads only) until the challenge is cleared."""
+def wait_for_human(page, timeout_s, should_stop=None):
+    """Watch the page (local DOM reads only) until the challenge is cleared.
+
+    Returns "cleared", "timeout" or "stopped" (shutdown requested while
+    waiting, see --stop).
+    """
     print(f"PAUSED: a challenge page is showing. Complete it in the Firefox "
           f"window over VNC. Waiting up to {timeout_s} s...",
           flush=True)
     deadline = time.time() + timeout_s
     while time.time() < deadline:
+        if should_stop is not None and should_stop():
+            print("shutdown requested while waiting for the human; "
+                  "aborting the job", flush=True)
+            return "stopped"
         time.sleep(POLL_INTERVAL_S)
         try:
             if not is_blocked(page.content()):
                 print("challenge cleared, continuing", flush=True)
-                return True
+                return "cleared"
         except Exception as exc:
             print("page read failed while waiting:", exc, flush=True)
-            return False
-    return False
+            return "timeout"
+    return "timeout"
 
 
 # ------------------------------------------------------------- small helpers
@@ -213,7 +223,7 @@ def _write_request_log(request_log, path):
 
 # --------------------------------------------------------------- worker side
 
-def run_job(page, job, request_log):
+def run_job(page, job, request_log, should_stop=None):
     """Run one parse job on the worker's page. Returns a result dict."""
     out_path = Path(job["out"])
     req_path = Path(job["req_log"])
@@ -234,9 +244,13 @@ def run_job(page, job, request_log):
         if blocked:
             _set_phase("waiting_for_human",
                        {"id": job["id"], "page": page_no, "url": page.url})
-            if not wait_for_human(page, max_wait):
+            outcome = wait_for_human(page, max_wait, should_stop)
+            if outcome != "cleared":
                 _write_request_log(request_log, req_path)
-                return {"exit_code": 1, "error": "challenge not cleared in time",
+                error = ("stop requested during challenge wait"
+                         if outcome == "stopped"
+                         else "challenge not cleared in time")
+                return {"exit_code": 1, "error": error,
                         "job": job, "pages": page_meta, "rows": len(out_rows),
                         "finished_at": _now()}
             page.wait_for_timeout(2000)
@@ -348,7 +362,7 @@ def worker_main():
                   flush=True)
             request_log.clear()
             try:
-                result = run_job(page, job, request_log)
+                result = run_job(page, job, request_log, lambda: stop["flag"])
             except Exception as exc:
                 result = {"exit_code": 1, "error": str(exc), "job": job,
                           "pages": [], "rows": 0, "finished_at": _now()}
@@ -488,14 +502,26 @@ def cmd_stop():
     if not pid:
         print("no worker running")
         return 0
+    try:
+        state = _read_json(STATE_FILE)
+    except Exception:
+        state = {}
+    if (state.get("current_job") or {}).get("phase") == "waiting_for_human":
+        print("note: the worker is waiting for a human on a challenge page; "
+              "this stop aborts that wait")
     os.kill(pid, signal.SIGTERM)
     for _ in range(60):
         time.sleep(0.5)
         if not pid_alive(pid):
             break
     leftover = firefox_pids()
-    print("worker stopped; firefox pids left:", leftover or "none")
-    return 0 if not leftover and not pid_alive(pid) else 1
+    if pid_alive(pid) or leftover:
+        print(f"stop requested, shutdown NOT complete yet: worker pid {pid} "
+              f"{'alive' if pid_alive(pid) else 'gone'}, "
+              f"firefox pids left: {leftover or 'none'}")
+        return 1
+    print("worker stopped; firefox pids left: none")
+    return 0
 
 
 # ----------------------------------------------------------------------- CLI

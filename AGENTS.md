@@ -83,6 +83,7 @@ Run: `~/.venvs/web-lab-playwright/bin/python parsing/run_avito_search.py` (needs
 
 - A detached worker process owns the headed Firefox on `~/browser-data/profiles/avito` (one Firefox per profile, ever). Runs reuse the running worker, so the browser and its short-lived session cookies stay alive between runs and across OpenCode restarts. Shutdown is explicit: `--stop`.
 - The worker navigates once per page and PAUSES if Avito shows a challenge page. The user completes the challenge in that window over VNC; extraction continues in the same session. Never solve the challenge, never mask automation (CLAUDE.md 8.3).
+- Real runs may pause on a challenge: run them in the background and watch `--status`, so the PAUSED state is reported while `--max-wait` is still open. `--stop` aborts a human wait promptly (the job fails with "stop requested during challenge wait") and reports the true shutdown state (fixed 2026-12-01).
 - When asking the user to act, name the exact window (the parser's profile). A second Firefox with the user's default profile is usually running; a challenge completed there does not help the parser.
 - Do not open the profile in two Firefox processes (CLAUDE.md 6.2).
 - Output is test data under `~/browser-data/data/` and `~/browser-data/logs/`, outside Git. Delete only with user approval.

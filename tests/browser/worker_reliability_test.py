@@ -13,9 +13,11 @@ Modes:
             exist) must end in RESULT: FAIL (exit 1) and the next queued job
             must still PASS with the worker alive.
   --compare A.jsonl B.jsonl [C.jsonl ...]
-            (3) duplicate detection over time: href overlap between parse
-            runs of the same search. In-run duplicate or missing hrefs = FAIL;
-            cross-run overlap is reported (same ads still active).
+            (3) duplicate detection over time: canonical-href overlap between
+            parse runs of the same search (query strings are stripped: raw
+            hrefs carry a per-run ?context= token and are not comparable).
+            In-run duplicate or missing hrefs = FAIL; cross-run overlap is
+            reported (same ads still active).
 
 Exit code 0 = PASS, 1 = FAIL. Output files are kept under
 ~/browser-data/data/ (deletion needs user approval).
@@ -103,29 +105,38 @@ def part_partial_failure():
            f"rc={rc} rows={rows_in_stdout(out)}")
 
 
+def canon(h):
+    """Canonical item URL. Avito hrefs carry a per-run ?context= token, so raw
+    hrefs are not comparable across runs (verified 2026-12-01); the same
+    listing yields different raw hrefs in different runs."""
+    return h.split("?")[0] if h else h
+
+
 def part_compare(paths):
     runs = []
     for p in paths:
         rows = [json.loads(line) for line in Path(p).read_text().splitlines()
                 if line.strip()]
-        hrefs = [r.get("href") for r in rows]
+        hrefs = [canon(r.get("href")) for r in rows]
         runs.append((Path(p).name, hrefs))
 
     ok = True
     for name, hrefs in runs:
         dup = len(hrefs) - len(set(hrefs))
         missing = sum(1 for h in hrefs if not h)
-        print(f"  {name}: {len(hrefs)} rows, {dup} in-run duplicate hrefs, "
-              f"{missing} rows without href", flush=True)
+        print(f"  {name}: {len(hrefs)} rows, {dup} in-run duplicate canonical "
+              f"hrefs, {missing} rows without href", flush=True)
         if dup or missing:
             ok = False
     for i in range(len(runs)):
         for j in range(i + 1, len(runs)):
             a, b = set(runs[i][1]), set(runs[j][1])
-            print(f"  {runs[i][0]} vs {runs[j][0]}: shared={len(a & b)} "
-                  f"only_first={len(a - b)} only_second={len(b - a)}", flush=True)
+            print(f"  {runs[i][0]} vs {runs[j][0]} (canonical hrefs): "
+                  f"shared={len(a & b)} only_first={len(a - b)} "
+                  f"only_second={len(b - a)}", flush=True)
     record("3) duplicate detection over time", ok,
-           "in-run hrefs clean" if ok else "in-run duplicates or missing hrefs")
+           "in-run canonical hrefs clean" if ok
+           else "in-run duplicates or missing hrefs")
 
 
 def main():

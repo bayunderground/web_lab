@@ -63,21 +63,34 @@ determined here.
   different runs (verified: `belgee_x50_..._8467768514` appears in both runs
   with different `context` values).
 - Consequence: any cross-run duplicate detection must strip the query string
-  (canonical URL) or extract the item id (trailing numeric segment).
-  `worker_reliability_test.py --compare` currently compares raw hrefs across
-  files, so its `shared=` line undercounts (0 instead of 10 here). Its in-run
-  duplicate check is unaffected (one run = one token).
+  (canonical URL) or extract the item id (trailing numeric segment). FIXED
+  2026-12-02: `worker_reliability_test.py --compare` now compares canonical
+  hrefs; verified on the two real runs - `shared=10 only_first=40
+  only_second=40` (it reported `shared=0` on raw hrefs before).
 - This is a candidate for the schema extension discussion: a normalized
   `item_id` (and canonical URL) would make dedup explicit instead of derived.
 
-## Bug found during the recovery (not yet fixed)
+## Bug found during the recovery - FIXED and verified 2026-12-02
 
-- FACT: `run_avito_search.py --stop` cannot stop the worker while a job is in
-  `waiting_for_human`: SIGTERM only sets a flag that is checked between jobs,
-  so the shutdown happens only after `max_wait` (600 s) expires. `cmd_stop`
-  prints "worker stopped" even when it did not (its return code 1 was correct).
-- Minimal fix direction: have the human-wait loop observe the stop flag (or
-  have `cmd_stop` report truthfully and/or force-close after a grace period).
+- FACT: `run_avito_search.py --stop` could not stop the worker while a job was
+  in `waiting_for_human`: SIGTERM only set a flag that was checked between jobs,
+  so the shutdown happened only after `max_wait` (600 s) expired. `cmd_stop`
+  printed "worker stopped" even when it did not (its return code 1 was correct).
+- FIX (2026-12-02): `wait_for_human` now observes the shutdown flag each poll
+  and returns "stopped"; the job fails with the distinct error "stop requested
+  during challenge wait". `cmd_stop` reports the true state ("shutdown NOT
+  complete yet" + rc=1 while anything is still alive) and notes when it aborts
+  a human wait.
+- FACT (verification): unit checks on `wait_for_human` ("cleared"/"timeout"/
+  "stopped", with and without the flag) PASS. End-to-end on a local fake
+  challenge page (`/tmp` fixture with a block marker, no Avito traffic):
+  `--stop` during `waiting_for_human` returned in 6 s with rc=0 and "worker
+  stopped; firefox pids left: none"; the job failed with "stop requested during
+  challenge wait". Full regression (`worker_reliability_test.py` default mode)
+  PASS afterwards: 5/5 mock runs, loud failure, worker survives.
+- LESSON: a worker process keeps the code it was started with; the first
+  end-to-end attempt ran against the pre-fix worker and reproduced the bug.
+  Restart the worker (`--stop` + any run) after changing `run_avito_search.py`.
 
 ## Limitations / not tested
 
@@ -85,8 +98,8 @@ determined here.
   canonical URLs over 68 min; raw-href comparison is unreliable (context token).
 - Human-wait notification: a foreground run hides the PAUSED state until the
   wait expires. Run long jobs in the background (or poll `--status`) so the
-  user is told while the wait window is still open. The `--stop` bug above is
-  the same area and both are candidates for one minimal fix.
+  user is told while the wait window is still open - now documented in the
+  AGENTS.md runbook. The `--stop` bug was fixed and verified 2026-12-02.
 - Reliability under worker restart mid-job was covered earlier
   (`opencode_restart_test.py`) and is out of scope here.
 - Concurrent jobs from multiple controllers: queue serializes one job at a

@@ -5,9 +5,9 @@ Rule: mark a step done only when it has actually been verified, and note how.
 
 ## Current status
 
-- **Current phase:** PHASE 0–2 closed (2026-12-01), PHASE 3 (Avito parsing) in progress. Avito parsing (Phase 3 core) works as a test workflow with a persistent browser worker; reliability item closed 2026-12-01 (repeated runs, partial failure, duplicate detection over time).
-- **Last updated:** 2026-12-01
-- **First action for a new session** (updated 2026-12-01 ~23:10 +03:00): PHASE 3 reliability is complete. Next is the **schema-extension decision with the user** (seller, location, ad date, item id — note: `item_id` also fixes cross-run dedup, see `docs/experiments/ph3-reliability-2026-12-01.md` "context token" caveat). Optional small fixes awaiting a go-ahead: (a) `--stop` during `waiting_for_human` + misleading "worker stopped" message, (b) `worker_reliability_test.py --compare` should compare canonical URLs, not raw hrefs, (c) run long jobs in the background so a challenge pause is reported while the wait window is open. Browser worker state: `--status` to inspect; one Firefox per `~/browser-data/profiles/avito`, ever. The avito profile was session-reset again on 2026-12-01 (31 cookies, user-approved) after a challenge would not clear.
+- **Current phase:** PHASE 0–2 closed (2026-12-01), PHASE 3 (Avito parsing) in progress. Avito parsing (Phase 3 core) works as a test workflow with a persistent browser worker; reliability item closed 2026-12-01, parser fixes verified 2026-12-02.
+- **Last updated:** 2026-12-02
+- **First action for a new session** (updated 2026-12-02 ~00:15 +03:00): PHASE 3 reliability is complete and the three parser fixes are done and verified (`--stop` aborts a human wait in 6 s with truthful reporting; `--compare` uses canonical hrefs; challenge-pause visibility documented in the AGENTS.md runbook). The user deferred the schema extension ("it's research now"). Open next: **PHASE 4 (website development)** or the user's `domains-to-cidr` item (Next steps #2) — ask the user which. Browser worker state: `--status` to inspect; one Firefox per `~/browser-data/profiles/avito`, ever; the worker must be restarted (`--stop` + any run) after changing `run_avito_search.py`. The avito profile was session-reset on 2026-12-01 (31 cookies, user-approved) and Firefox restarted twice since; the next real Avito run may therefore hit a challenge again (UNKNOWN which cookie carries the clearance).
 
 ## Runtime reference (Raspberry Pi `pi5home`)
 
@@ -31,6 +31,7 @@ Rule: mark a step done only when it has actually been verified, and note how.
 - Browser worker model (CLAUDE.md 6.4-6.6): detached worker owns the avito-profile Firefox; job queue; reuse across runs; explicit `--stop`. Offline mock pipeline PASS, reuse PASS, shutdown PASS (2026-12-01, `tests/browser/mock_avito_search.html`).
 - Schema v0 confirmed by user 2026-12-01: `title, price_raw, price_value, price_note, href, page` + metadata. Raw kept beside normalized. Recorded in `docs/decisions/avito-parsing-options.md`.
 - Human intervention via VNC: user completed Avito security checks through VNC (2026-11-25, and 2026-11-27 after a wrong-window mistake — the runbook now names the exact window).
+- Parser fixes (2026-12-02, `docs/experiments/ph3-reliability-2026-12-01.md`): `--stop` aborts a human wait in 6 s with truthful `cmd_stop` reporting (end-to-end on a local fake-challenge fixture + `wait_for_human` unit checks); `--compare` canonical-href dedup (shared=10 on the two real runs); regression `worker_reliability_test.py` PASS 5/5 mock runs after the change.
 
 ## Known behavior / gotchas
 
@@ -40,8 +41,8 @@ Rule: mark a step done only when it has actually been verified, and note how.
 - Never mask `navigator.webdriver`, never solve challenges (CLAUDE.md 8.3). The Avito official API is excluded (user decision 2026-11-25).
 - Two Firefox profiles must not be confused: `~/.config/mozilla/firefox/dv1kd7y1.default-esr` is the user's own; `~/browser-data/profiles/avito` is the parser's.
 - `git push` to `git@github-web-lab` can hang on a stale SSH connection (~18 min observed 2026-12-01). Kill it and retry with `GIT_SSH_COMMAND='ssh -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=5 -o ServerAliveCountMax=3'`.
-- `run_avito_search.py --stop` cannot stop the worker while a job is in `waiting_for_human` (the stop flag is checked only between jobs): shutdown happens only after `max_wait` expires, and `cmd_stop` prints "worker stopped" misleadingly (its exit code 1 is correct). Not yet fixed (2026-12-01).
-- Avito `href` source values carry a per-run `?context=` token: the same listing has different raw hrefs in different runs. Cross-run dedup must use the canonical URL (query stripped) or the item id (2026-12-01, `docs/experiments/ph3-reliability-2026-12-01.md`). `worker_reliability_test.py --compare` still compares raw hrefs, so its cross-run `shared=` line undercounts.
+- `run_avito_search.py --stop` during `waiting_for_human`: FIXED and verified 2026-12-02 — the wait observes the shutdown flag (abort in 6 s, job error "stop requested during challenge wait"), `cmd_stop` reports the true state. A worker keeps the code it started with: restart it after changing the script (first test attempt reproduced the bug on the old worker).
+- Avito `href` source values carry a per-run `?context=` token: the same listing has different raw hrefs in different runs. Cross-run dedup must use the canonical URL (query stripped) or the item id (2026-12-01, `docs/experiments/ph3-reliability-2026-12-01.md`). `worker_reliability_test.py --compare` compares canonical hrefs since 2026-12-02 (verified: `shared=10` on the two real runs, was `shared=0` on raw hrefs).
 - A foreground parse run hides a challenge pause until `max_wait` expires (the PAUSED line appears only when the job ends). Run in the background and/or poll `--status` to notify the user while the wait window is open (2026-12-01 lesson).
 - A holder Firefox on `~/browser-data/profiles/dev-lifecycle` (pid 72973) may still be running from the restart-recovery test; `tests/browser/opencode_restart_test.py stop` shuts it down explicitly (2026-12-01).
 - Parse browser is owned by a detached worker (`parsing/run_avito_search.py`, jobs in `~/browser-data/data/avito-jobs/`). One worker per profile; `--status` to inspect, `--stop` to shut down. `parsing/avito_search_sample.py` is a superseded demo and cannot run while the worker holds the profile.
@@ -79,7 +80,8 @@ Rule: mark a step done only when it has actually been verified, and note how.
 1. ~~User's VNC check-off~~ — done 2026-12-01, PHASE 1 closed.
 2. `domains-to-cidr` gaps (user's project `~/domains-to-cidr`): `failed-domains.txt` lists Avito CDN hosts that never resolve (the `www.`-prefixed names are wrong; `*.img.avito.st` resolves); `networks.txt` holds /24 entries while the tool docs say /20. VPN exception design: VPN on for LIVE, Avito networks as exceptions, user adds them manually.
 3. PHASE 2: ~~browser control from both machines, profile locking across SSH; PC-side prerequisites (Playwright browsers + version alignment)~~ — closed 2026-12-01. Remaining UNKNOWNs and limits: `docs/experiments/ph2-cross-machine-control-2026-12-01.md`.
-4. PHASE 3: reliability — complete 2026-12-01 (repeated runs, partial failure, duplicate detection over time). Next: research questions → schema extension (seller, location, ad date, **item id** — the last one also makes cross-run dedup explicit) needs the user's decision. Optional minimal fixes awaiting a go-ahead: `--stop` during human-wait, `--compare` canonical-URL dedup, background runs for challenge visibility.
+4. PHASE 3: reliability — complete 2026-12-01; the three parser fixes are complete and verified 2026-12-02 (`--stop` during human-wait, canonical-href `--compare`, runbook note on challenge-pause visibility). Schema extension (seller, location, ad date, **item id**) is deferred by the user ("it's research now", 2026-12-01) — raise it again when the research questions are defined.
+5. Open choice for the user: start PHASE 4 (website development) or do the `domains-to-cidr` gaps item (Next steps #2) first.
 
 ## Open decisions
 
