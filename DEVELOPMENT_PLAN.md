@@ -5,9 +5,9 @@ Rule: mark a step done only when it has actually been verified, and note how.
 
 ## Current status
 
-- **Current phase:** PHASE 0 closed. PHASE 1 mostly verified. Avito parsing (Phase 3 core) works as a test workflow.
+- **Current phase:** PHASE 0 closed, PHASE 1 core verified (one leftover). Avito parsing (Phase 3 core) works as a test workflow.
 - **Last updated:** 2026-12-01
-- **First action for a new session:** the OpenCode-restart recovery test (main PHASE 1 gap). (User-confirmed order, 2026-12-01.)
+- **First action for a new session:** PHASE 1 leftovers — apply the detached-holder pattern to the parse runner ("browser stays open" deviation, CLAUDE.md 6.6), then the user's VNC check-off. (User-confirmed order, 2026-12-01.)
 
 ## Runtime reference (Raspberry Pi `pi5home`)
 
@@ -16,6 +16,7 @@ Rule: mark a step done only when it has actually been verified, and note how.
 - Playwright venv: `~/.venvs/web-lab-playwright` — Playwright 1.65.2 + its Firefox build 159.0; curl_cffi 0.17.0. System Firefox ESR 153.7.0esr (apt).
 - Headed Playwright needs `DISPLAY=:0`, `XAUTHORITY=~/.Xauthority` (XWayland inside the labwc Wayland session). The script sets these itself.
 - Output (test data, outside Git): `~/browser-data/data/avito-search.jsonl`. Request log (URLs/status only): `~/browser-data/logs/avito-search-requests.jsonl`.
+- Restart-recovery test tool: `~/.venvs/web-lab-playwright/bin/python tests/browser/opencode_restart_test.py {start|probe|status|stop}` — holder on test profile `~/browser-data/profiles/dev-lifecycle` (2026-12-01).
 - Git: `origin` = `github.com/bayunderground/web_lab` (SSH remote, push verified working).
 
 ## Verified (how)
@@ -36,6 +37,7 @@ Rule: mark a step done only when it has actually been verified, and note how.
 - Few requests to Avito — user rule, to avoid the anti-bot.
 - Never mask `navigator.webdriver`, never solve challenges (CLAUDE.md 8.3). The Avito official API is excluded (user decision 2026-11-25).
 - Two Firefox profiles must not be confused: `~/.config/mozilla/firefox/dv1kd7y1.default-esr` is the user's own; `~/browser-data/profiles/avito` is the parser's.
+- `git push` to `git@github-web-lab` can hang on a stale SSH connection (~18 min observed 2026-12-01). Kill it and retry with `GIT_SSH_COMMAND='ssh -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=5 -o ServerAliveCountMax=3'`.
 
 ## Phase checklist
 
@@ -46,7 +48,7 @@ Rule: mark a step done only when it has actually been verified, and note how.
 - [ ] PHASE 1 — Browser laboratory
   - [x] Firefox installation (ESR 153.7.0esr), profile creation, persistent profile, Playwright on ARM64, browser control, DOM inspection, profile locking
   - [x] VNC human intervention (user-verified during security checks)
-  - [ ] Recovery after OpenCode restart
+  - [x] Recovery after OpenCode restart (2026-12-01): live browser state (session cookie, localStorage) survived a client restart with a detached holder process; `opencode serve` restart inferred, not tested. `docs/experiments/opencode-restart-recovery-2026-12-01.md`
   - [ ] Browser stays open after a task (scripts currently close it — known deviation from CLAUDE.md 6.6; runner keeps it open unless `--auto-close`)
 - [ ] PHASE 2 — OpenCode integration (both machines, no conflicting profile control)
 - [ ] PHASE 3 — Avito parsing
@@ -59,11 +61,10 @@ Rule: mark a step done only when it has actually been verified, and note how.
 
 ## Next steps
 
-1. **OpenCode-restart recovery test**: a browser session started before an OpenCode restart must survive it (CLAUDE.md 16). → closes the main PHASE 1 gap.
-2. PHASE 1 leftovers: decide and fix the "browser stays open" deviation; user's VNC check-off.
-3. `domains-to-cidr` gaps (user's project `~/domains-to-cidr`): `failed-domains.txt` lists Avito CDN hosts that never resolve (the `www.`-prefixed names are wrong; `*.img.avito.st` resolves); `networks.txt` holds /24 entries while the tool docs say /20. VPN exception design: VPN on for LIVE, Avito networks as exceptions, user adds them manually.
-4. PHASE 2: browser control from both machines, profile locking across SSH. PC-side prerequisites from the audit: fetch Playwright browsers (needs disk space) and align the Playwright version with the Pi.
-5. PHASE 3: research questions → schema extension; reliability runs.
+1. PHASE 1 leftovers: apply the detached-holder pattern (proven 2026-12-01) to `parsing/run_avito_search.py` — fixes the "browser stays open" deviation (CLAUDE.md 6.6) and makes parse runs survive OpenCode restarts; then the user's VNC check-off. Optional stronger recovery test: restart `opencode serve` itself and re-verify.
+2. `domains-to-cidr` gaps (user's project `~/domains-to-cidr`): `failed-domains.txt` lists Avito CDN hosts that never resolve (the `www.`-prefixed names are wrong; `*.img.avito.st` resolves); `networks.txt` holds /24 entries while the tool docs say /20. VPN exception design: VPN on for LIVE, Avito networks as exceptions, user adds them manually.
+3. PHASE 2: browser control from both machines, profile locking across SSH. PC-side prerequisites from the audit: fetch Playwright browsers (needs disk space) and align the Playwright version with the Pi.
+4. PHASE 3: research questions → schema extension; reliability runs.
 
 ## Open decisions
 
@@ -79,4 +80,5 @@ Rule: mark a step done only when it has actually been verified, and note how.
 - `docs/decisions/avito-parsing-options.md` — parsing options + schema v0 (confirmed 2026-12-01).
 - `docs/experiments/phase0-pi-audit.md` — Pi audit (2026-11-25).
 - `docs/experiments/phase0-dell-audit.md` — Ubuntu PC audit (2026-12-01).
+- `docs/experiments/opencode-restart-recovery-2026-12-01.md` — browser survives OpenCode restart (2026-12-01).
 - `docs/experiments/avito-access-recovery-2026-11-27.md` — root cause, recovery procedure, runbook (2026-11-27).
