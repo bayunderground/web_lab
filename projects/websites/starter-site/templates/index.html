@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+
+{% block title %}Home · Web Lab{% endblock %}
+
+{% block content %}
+<h1>Welcome to Web Lab</h1>
+<p class="lead">This is a starter website for the Website Development module.
+It runs on a Python backend with Jinja2 HTML templates and vanilla
+HTML/CSS/JavaScript on the frontend.</p>
+<ul class="quick-links">
+    <li><a href="{{ url_for('about') }}">About this project →</a></li>
+</ul>
+{% endblock %}
