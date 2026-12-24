@@ -5,9 +5,9 @@ Rule: mark a step done only when it has actually been verified, and note how.
 
 ## Current status
 
-- **Current phase:** PHASE 0–2 closed (2026-12-01), PHASE 3 (Avito parsing) in progress. Avito parsing (Phase 3 core) works as a test workflow with a persistent browser worker; reliability item closed 2026-12-01, parser fixes verified 2026-12-02.
-- **Last updated:** 2026-12-02
-- **First action for a new session** (updated 2026-12-02 ~00:15 +03:00): PHASE 3 reliability is complete and the three parser fixes are done and verified (`--stop` aborts a human wait in 6 s with truthful reporting; `--compare` uses canonical hrefs; challenge-pause visibility documented in the AGENTS.md runbook). The user deferred the schema extension ("it's research now"). Open next: **PHASE 4 (website development)** or the user's `domains-to-cidr` item (Next steps #2) — ask the user which. Browser worker state: `--status` to inspect; one Firefox per `~/browser-data/profiles/avito`, ever; the worker must be restarted (`--stop` + any run) after changing `run_avito_search.py`. The avito profile was session-reset on 2026-12-01 (31 cookies, user-approved) and Firefox restarted twice since; the next real Avito run may therefore hit a challenge again (UNKNOWN which cookie carries the clearance).
+- **Current phase:** PHASE 0–3 closed (2026-12-24), PHASE 4 (Website development) in progress. PHASE 3 Avito parsing works as a test workflow; schema extension deferred (research now).
+- **Last updated:** 2026-12-24
+- **PHASE 4 started:** starter website scaffolded (`projects/websites/starter-site`) and smoke-tested PASS: Flask 3.1.1 + Jinja2 templates, vanilla HTML/CSS/JS, `/` and `/about` render, active-nav JS verified via Playwright in real Firefox.
 
 ## Runtime reference (Raspberry Pi `pi5home`)
 
@@ -71,7 +71,10 @@ Rule: mark a step done only when it has actually been verified, and note how.
   - [x] Reliability: repeated runs, duplicate detection over time, partial failures (2026-12-01)
     - [x] Repeated runs + partial failure (2026-12-01, `tests/browser/worker_reliability_test.py` offline parts PASS: 5/5 mock runs in one browser session; broken job fails loudly (rc=1); worker continues with the next job).
     - [x] Duplicate detection over time (2026-12-01): run #1 PASS (50 rows, after an approved session-cookie reset — 37 Avito cookies deleted), run #2 PASS (50 rows, after a second approved reset — 31 cookies; first attempt hit an uncleanable challenge). Comparison: raw hrefs unstable across runs (per-run `context` token) → canonical URLs / item id: 10 shared, 80 unique over 68 min. `docs/experiments/ph3-reliability-2026-12-01.md`.
-- [ ] PHASE 4 — Website development
+- [ ] PHASE 4 — Website development (started 2026-12-24)
+  - [x] Starter website scaffolded (Flask 3.1.1 + Jinja2 templates, vanilla HTML/CSS/JS) — `projects/websites/starter-site`
+  - [x] Starter website smoke test PASS (Flask dev server; `/` and `/about` render; Playwright real-browser check passed: titles correct, nav active-link JS works)
+  - [x] Avito homepage inspection PASS (full-page screenshots, layout regions, HTML structure, fonts, colors, spacing, responsive breakpoints; report generated in `docs/experiments/exp-avito-homepage-inspection-2026-12-24.md`)
 - [ ] PHASE 5 — Optimization
 - [ ] PHASE 6 — Controlled autonomy
 
