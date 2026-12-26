@@ -22,5 +22,14 @@ def about():
     return render_template("about.html")
 
 
+@app.get("/avito-design")
+def avito_design():
+    """Avito-style design reproduction (PHASE 4).
+    Mirrors Avito.ru homepage: header nav, search form, card grid with thumbnails,
+    blue accent (#00aaff), BEM-classed divs, responsive (3-col desktop, horizontal scroll on mobile @375px).
+    """
+    return render_template("avito_design.html")
+
+
 if __name__ == "__main__":
     app.run(debug=True)

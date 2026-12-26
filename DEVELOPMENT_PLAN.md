@@ -5,9 +5,10 @@ Rule: mark a step done only when it has actually been verified, and note how.
 
 ## Current status
 
-- **Current phase:** PHASE 0–3 closed (2026-12-24), PHASE 4 (Website development) in progress. PHASE 3 Avito parsing works as a test workflow; schema extension deferred (research now).
-- **Last updated:** 2026-12-24
+- **Current phase:** PHASE 0–3 closed (2026-12-24), PHASE 4 (Website development) CLOSED (2026-12-26). PHASE 3 Avito parsing works as a test workflow; schema extension deferred (research now).
+- **Last updated:** 2026-12-26
 - **PHASE 4 started:** starter website scaffolded (`projects/websites/starter-site`) and smoke-tested PASS: Flask 3.1.1 + Jinja2 templates, vanilla HTML/CSS/JS, `/` and `/about` render, active-nav JS verified via Playwright in real Firefox.
+- **PHASE 4 progress (2026-12-26):** design reproduction page (`/avito-design`) implemented and verified: Avito-style header nav, card grid with blue accent #00aaff, responsive behavior (3-col desktop → horizontal scroll on mobile 375px per inspection data `docs/experiments/exp-avito-homepage-inspection-2026-12-24.md`); Playwright screenshots captured at desktop 1920×1080 and mobile 375×926 (`docs/experiments/exp-ph4-design-reproduction-2026-12-26.md`). Framework decision: Flask (3.1.1) confirmed over FastAPI per benchmark (`docs/experiments/exp-framework-benchmark-2026-12-25.md`).
 
 ## Runtime reference (Raspberry Pi `pi5home`)
 
@@ -75,6 +76,9 @@ Rule: mark a step done only when it has actually been verified, and note how.
   - [x] Starter website scaffolded (Flask 3.1.1 + Jinja2 templates, vanilla HTML/CSS/JS) — `projects/websites/starter-site`
   - [x] Starter website smoke test PASS (Flask dev server; `/` and `/about` render; Playwright real-browser check passed: titles correct, nav active-link JS works)
   - [x] Avito homepage inspection PASS (full-page screenshots, layout regions, HTML structure, fonts, colors, spacing, responsive breakpoints; report generated in `docs/experiments/exp-avito-homepage-inspection-2026-12-24.md`)
+  - [x] Framework benchmark PASS (Flask vs FastAPI minimal apps, 100 requests each): Flask faster on startup (0.284s vs 0.537s), HTML latency (1.53ms vs 1.63ms), JSON latency (1.20ms vs 1.97ms) and memory (33.3 MB vs 48.7 MB). Report: `docs/experiments/exp-framework-benchmark-2026-12-25.md`.
+  - [x] Avito design reproduction page (header nav, card grid, blue accent #00aaff, responsive: 3-col desktop → 2-col tablet → horizontal scroll on mobile @375px; vanilla JS populates cards) — `templates/avito_design.html`, route `/avito-design`
+
 - [ ] PHASE 5 — Optimization
 - [ ] PHASE 6 — Controlled autonomy
 
@@ -90,7 +94,7 @@ Rule: mark a step done only when it has actually been verified, and note how.
 
 - Session-flag reset: **ask the user for approval on every reset** (2026-12-01).
 - Avito research questions and schema extension: _undecided_ (schema v0 confirmed; extensions need the user's decision).
-- Python web framework (FastAPI, Flask, Django): _Phase 4_.
+- Python web framework: **Flask (3.1.1) + Jinja2** decided for PHASE 4 website development (confirmed by user, 2026-12-26). Benchmark 2026-12-25 (`docs/experiments/exp-framework-benchmark-2026-12-25.md`): Flask beat FastAPI on startup (0.284s vs 0.537s), HTML latency (1.53ms vs 1.63ms), JSON latency (1.20ms vs 1.97ms) and memory (33.3 MB vs 48.7 MB). FastAPI's async/OpenAPI remains a future consideration for API-heavy sites.
 - PostgreSQL: _deferred until the data model is known_.
 - Backups (CLAUDE.md 6.7): _deferred_ — testing environment, no live data.
 - Docker: not installed; no need identified.
@@ -104,3 +108,4 @@ Rule: mark a step done only when it has actually been verified, and note how.
 - `docs/experiments/ph2-cross-machine-control-2026-12-01.md` — PHASE 2: browser control from both machines without profile conflicts (2026-12-01).
 - `docs/experiments/ph3-reliability-2026-12-01.md` — PHASE 3: worker reliability runs (2026-12-01).
 - `docs/experiments/avito-access-recovery-2026-11-27.md` — root cause, recovery procedure, runbook (2026-11-27).
+- `docs/experiments/exp-ph4-design-reproduction-2026-12-26.md` — PHASE 4: Avito-style design reproduction (2026-12-26).

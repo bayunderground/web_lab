@@ -1,0 +1,44 @@
+[
+  {
+    "name": "flask",
+    "startup_s": 0.284,
+    "html": {
+      "requests": 100,
+      "avg_ms": 1.53,
+      "median_ms": 1.1,
+      "min_ms": 0.99,
+      "max_ms": 5.39,
+      "bytes": 2867
+    },
+    "json": {
+      "requests": 100,
+      "avg_ms": 1.2,
+      "median_ms": 0.85,
+      "min_ms": 0.76,
+      "max_ms": 5.58,
+      "bytes": 4544
+    },
+    "rss_kb": 33280
+  },
+  {
+    "name": "fastapi",
+    "startup_s": 0.537,
+    "html": {
+      "requests": 100,
+      "avg_ms": 1.63,
+      "median_ms": 1.2,
+      "min_ms": 0.96,
+      "max_ms": 5.76,
+      "bytes": 2867
+    },
+    "json": {
+      "requests": 100,
+      "avg_ms": 1.97,
+      "median_ms": 1.45,
+      "min_ms": 1.26,
+      "max_ms": 6.18,
+      "bytes": 3343
+    },
+    "rss_kb": 48720
+  }
+]
