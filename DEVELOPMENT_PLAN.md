@@ -5,10 +5,11 @@ Rule: mark a step done only when it has actually been verified, and note how.
 
 ## Current status
 
-- **Current phase:** PHASE 0–3 closed (2026-12-24), PHASE 4 (Website development) CLOSED (2026-12-26). PHASE 3 Avito parsing works as a test workflow; schema extension deferred (research now).
-- **Last updated:** 2026-12-26
+- **Current phase:** PHASE 0–4 closed (2026-12-26), PHASE 5 (Optimization) started (2026-12-27). PHASE 3 Avito parsing works as a test workflow; schema extension deferred (research now).
+- **Last updated:** 2026-12-27
 - **PHASE 4 started:** starter website scaffolded (`projects/websites/starter-site`) and smoke-tested PASS: Flask 3.1.1 + Jinja2 templates, vanilla HTML/CSS/JS, `/` and `/about` render, active-nav JS verified via Playwright in real Firefox.
 - **PHASE 4 progress (2026-12-26):** design reproduction page (`/avito-design`) implemented and verified: Avito-style header nav, card grid with blue accent #00aaff, responsive behavior (3-col desktop → horizontal scroll on mobile 375px per inspection data `docs/experiments/exp-avito-homepage-inspection-2026-12-24.md`); Playwright screenshots captured at desktop 1920×1080 and mobile 375×926 (`docs/experiments/exp-ph4-design-reproduction-2026-12-26.md`). Framework decision: Flask (3.1.1) confirmed over FastAPI per benchmark (`docs/experiments/exp-framework-benchmark-2026-12-25.md`).
+- **PHASE 5 started (2026-12-27):** resource snapshot of the offline mock parse pipeline PASS (no Avito traffic): duration 14.2 s, peak CPU 59.8 %, Firefox peak RSS 937 MB (8 processes), MemAvailable 5414→4700 MB during run, disk unchanged (`docs/experiments/exp-ph5-resource-snapshot-2026-12-27.md`). Technology decisions consolidated in `docs/decisions/technology-decisions-2026-12-27.md` (ADR-001…006: browser stack, framework, storage, parsing method, design reproduction, resource measurement).
 
 ## Runtime reference (Raspberry Pi `pi5home`)
 
@@ -72,23 +73,25 @@ Rule: mark a step done only when it has actually been verified, and note how.
   - [x] Reliability: repeated runs, duplicate detection over time, partial failures (2026-12-01)
     - [x] Repeated runs + partial failure (2026-12-01, `tests/browser/worker_reliability_test.py` offline parts PASS: 5/5 mock runs in one browser session; broken job fails loudly (rc=1); worker continues with the next job).
     - [x] Duplicate detection over time (2026-12-01): run #1 PASS (50 rows, after an approved session-cookie reset — 37 Avito cookies deleted), run #2 PASS (50 rows, after a second approved reset — 31 cookies; first attempt hit an uncleanable challenge). Comparison: raw hrefs unstable across runs (per-run `context` token) → canonical URLs / item id: 10 shared, 80 unique over 68 min. `docs/experiments/ph3-reliability-2026-12-01.md`.
-- [ ] PHASE 4 — Website development (started 2026-12-24)
+- [x] PHASE 4 — Website development (closed 2026-12-26)
   - [x] Starter website scaffolded (Flask 3.1.1 + Jinja2 templates, vanilla HTML/CSS/JS) — `projects/websites/starter-site`
   - [x] Starter website smoke test PASS (Flask dev server; `/` and `/about` render; Playwright real-browser check passed: titles correct, nav active-link JS works)
   - [x] Avito homepage inspection PASS (full-page screenshots, layout regions, HTML structure, fonts, colors, spacing, responsive breakpoints; report generated in `docs/experiments/exp-avito-homepage-inspection-2026-12-24.md`)
   - [x] Framework benchmark PASS (Flask vs FastAPI minimal apps, 100 requests each): Flask faster on startup (0.284s vs 0.537s), HTML latency (1.53ms vs 1.63ms), JSON latency (1.20ms vs 1.97ms) and memory (33.3 MB vs 48.7 MB). Report: `docs/experiments/exp-framework-benchmark-2026-12-25.md`.
   - [x] Avito design reproduction page (header nav, card grid, blue accent #00aaff, responsive: 3-col desktop → 2-col tablet → horizontal scroll on mobile @375px; vanilla JS populates cards) — `templates/avito_design.html`, route `/avito-design`
 
-- [ ] PHASE 5 — Optimization
-- [ ] PHASE 6 — Controlled autonomy
+- [ ] PHASE 5 — Optimization (started 2026-12-27)
+  - [x] Resource snapshot of offline mock parse pipeline PASS (duration 14.2 s, peak CPU 59.8 %, Firefox peak RSS 937 MB, MemAvailable 5414→4700 MB, disk unchanged) — `docs/experiments/exp-ph5-resource-snapshot-2026-12-27.md`
+  - [x] Technology decisions consolidated (ADR-001…006: browser stack, framework, storage, parsing method, design reproduction, resource measurement) — `docs/decisions/technology-decisions-2026-12-27.md`
 
 ## Next steps
 
 1. ~~User's VNC check-off~~ — done 2026-12-01, PHASE 1 closed.
-2. `domains-to-cidr` gaps (user's project `~/domains-to-cidr`): `failed-domains.txt` lists Avito CDN hosts that never resolve (the `www.`-prefixed names are wrong; `*.img.avito.st` resolves); `networks.txt` holds /24 entries while the tool docs say /20. VPN exception design: VPN on for LIVE, Avito networks as exceptions, user adds them manually.
+2. `domains-to-cidr` gaps (user's project `~/domains-to-cidr`): **RESOLVED** in user's repo (verified 2026-12-27) — `www.`-variant synthesis bug fixed (`extract-domains.py` no longer synthesizes www variants; `failed-domains.txt` empty), `/24` → `/16` mismatch resolved (code, README, README_RU all use /16; `update-networks.py` maps IPs to /16), remaining uncommitted changes are user-side (Ozon/Wildberries domains). VPN exceptions for Avito networks still manual per design decision.
 3. PHASE 2: ~~browser control from both machines, profile locking across SSH; PC-side prerequisites (Playwright browsers + version alignment)~~ — closed 2026-12-01. Remaining UNKNOWNs and limits: `docs/experiments/ph2-cross-machine-control-2026-12-01.md`.
 4. PHASE 3: reliability — complete 2026-12-01; the three parser fixes are complete and verified 2026-12-02 (`--stop` during human-wait, canonical-href `--compare`, runbook note on challenge-pause visibility). Schema extension (seller, location, ad date, **item id**) is deferred by the user ("it's research now", 2026-12-01) — raise it again when the research questions are defined.
-5. Open choice for the user: start PHASE 4 (website development) or do the `domains-to-cidr` gaps item (Next steps #2) first.
+5. ~~Open choice for the user: start PHASE 4 (website development) or do the `domains-to-cidr` gaps item (Next steps #2) first.~~ — RESOLVED: user chose PHASE 4 design reproduction (done, closed 2026-12-26); `domains-to-cidr` gaps resolved in the user's repo (Next steps #2, verified 2026-12-27).
+6. PHASE 5 next: log-size/microSD hygiene check (`~/browser-data/logs` ~288 KB — small, no rotation needed yet); repeat the resource snapshot after parser changes; compare design reproduction screenshots against Avito inspection screenshots (optional visual diff).
 
 ## Open decisions
 
@@ -109,3 +112,5 @@ Rule: mark a step done only when it has actually been verified, and note how.
 - `docs/experiments/ph3-reliability-2026-12-01.md` — PHASE 3: worker reliability runs (2026-12-01).
 - `docs/experiments/avito-access-recovery-2026-11-27.md` — root cause, recovery procedure, runbook (2026-11-27).
 - `docs/experiments/exp-ph4-design-reproduction-2026-12-26.md` — PHASE 4: Avito-style design reproduction (2026-12-26).
+- `docs/experiments/exp-ph5-resource-snapshot-2026-12-27.md` — PHASE 5: offline mock parse resource snapshot (2026-12-27).
+- `docs/decisions/technology-decisions-2026-12-27.md` — PHASE 5: technology decisions consolidated (ADR-001…006: browser stack, framework, storage, parsing method, design reproduction, resource measurement).
