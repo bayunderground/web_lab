@@ -5,11 +5,12 @@ Rule: mark a step done only when it has actually been verified, and note how.
 
 ## Current status
 
-- **Current phase:** PHASE 0–4 closed (2026-12-26), PHASE 5 (Optimization) started (2026-12-27). PHASE 3 Avito parsing works as a test workflow; schema extension deferred (research now).
-- **Last updated:** 2026-12-27
+- **Current phase:** PHASE 0–5 closed (2026-12-28), PHASE 6 (Controlled autonomy) started (2026-12-28). PHASE 3 Avito parsing works as a test workflow; schema extension deferred (research now).
+- **Last updated:** 2026-12-28
 - **PHASE 4 started:** starter website scaffolded (`projects/websites/starter-site`) and smoke-tested PASS: Flask 3.1.1 + Jinja2 templates, vanilla HTML/CSS/JS, `/` and `/about` render, active-nav JS verified via Playwright in real Firefox.
 - **PHASE 4 progress (2026-12-26):** design reproduction page (`/avito-design`) implemented and verified: Avito-style header nav, card grid with blue accent #00aaff, responsive behavior (3-col desktop → horizontal scroll on mobile 375px per inspection data `docs/experiments/exp-avito-homepage-inspection-2026-12-24.md`); Playwright screenshots captured at desktop 1920×1080 and mobile 375×926 (`docs/experiments/exp-ph4-design-reproduction-2026-12-26.md`). Framework decision: Flask (3.1.1) confirmed over FastAPI per benchmark (`docs/experiments/exp-framework-benchmark-2026-12-25.md`).
 - **PHASE 5 started (2026-12-27):** resource snapshot of the offline mock parse pipeline PASS (no Avito traffic): duration 14.2 s, peak CPU 59.8 %, Firefox peak RSS 937 MB (8 processes), MemAvailable 5414→4700 MB during run, disk unchanged (`docs/experiments/exp-ph5-resource-snapshot-2026-12-27.md`). Technology decisions consolidated in `docs/decisions/technology-decisions-2026-12-27.md` (ADR-001…006: browser stack, framework, storage, parsing method, design reproduction, resource measurement).
+- **PHASE 5 closed (2026-12-28):** deliverable met (documented technology decisions + stable architecture; resource baseline measured and repeated).
 
 ## Runtime reference (Raspberry Pi `pi5home`)
 
@@ -80,11 +81,21 @@ Rule: mark a step done only when it has actually been verified, and note how.
   - [x] Framework benchmark PASS (Flask vs FastAPI minimal apps, 100 requests each): Flask faster on startup (0.284s vs 0.537s), HTML latency (1.53ms vs 1.63ms), JSON latency (1.20ms vs 1.97ms) and memory (33.3 MB vs 48.7 MB). Report: `docs/experiments/exp-framework-benchmark-2026-12-25.md`.
   - [x] Avito design reproduction page (header nav, card grid, blue accent #00aaff, responsive: 3-col desktop → 2-col tablet → horizontal scroll on mobile @375px; vanilla JS populates cards) — `templates/avito_design.html`, route `/avito-design`
 
-- [ ] PHASE 5 — Optimization (started 2026-12-27)
+- [x] PHASE 5 — Optimization (closed 2026-12-28)
   - [x] Resource snapshot of offline mock parse pipeline PASS (duration 14.2 s, peak CPU 59.8 %, Firefox peak RSS 937 MB, MemAvailable 5414→4700 MB, disk unchanged) — `docs/experiments/exp-ph5-resource-snapshot-2026-12-27.md`
   - [x] Technology decisions consolidated (ADR-001…006: browser stack, framework, storage, parsing method, design reproduction, resource measurement) — `docs/decisions/technology-decisions-2026-12-27.md`
   - [x] Resource snapshot repeat (2026-12-28): simplified repeat — pre/post MemAvailable + disk; post-run: 9 Firefox processes, ~934 MB summed VmRSS; 6/6 rows PASS; disk unchanged; consistent with baseline.
   - [x] Design reproduction vs Avito inspection visual diff (2026-12-28): mobile design 1020×7446 vs Avito 375×812; desktop design 1920×2836 vs Avito 1920×1080; design has more blue-ish pixels (688k desktop, 3098 mobile) vs Avito (11333, 3098); 3-col desktop grid with responsive horizontal scroll on mobile matches Avito inspection (`hasHorizontalScrollOnMobile: true`).
+
+- [ ] PHASE 6 — Controlled autonomy (started 2026-12-28)
+  - [ ] Explicit permission profiles (which actions the agent may take autonomously vs. ask; CLAUDE.md already encodes several)
+  - [ ] Task isolation (one job/profile at a time; worker model already enforces per profile)
+  - [ ] Resource limits (CPU/RAM/disk guardrails for parse jobs)
+  - [ ] Automated tests (worker reliability 5/5 mock PASS; profile lock PASS; cross-machine PASS — extend as Phase 6 work lands)
+  - [ ] Error recovery (challenge-pause flow, cookie-reset recovery, worker restart after crash — documented)
+  - [ ] Logging (worker log + request log exist; rotation deferred while logs ~288 KB)
+  - [ ] Backup procedures (deferred until data model is known)
+  - [ ] Rollback (git-based; releases tagged/merged to main)
 
 ## Next steps
 
@@ -94,6 +105,7 @@ Rule: mark a step done only when it has actually been verified, and note how.
 4. PHASE 3: reliability — complete 2026-12-01; the three parser fixes are complete and verified 2026-12-02 (`--stop` during human-wait, canonical-href `--compare`, runbook note on challenge-pause visibility). Schema extension (seller, location, ad date, **item id**) is deferred by the user ("it's research now", 2026-12-01) — raise it again when the research questions are defined.
 5. ~~Open choice for the user: start PHASE 4 (website development) or do the `domains-to-cidr` gaps item (Next steps #2) first.~~ — RESOLVED: user chose PHASE 4 design reproduction (done, closed 2026-12-26); `domains-to-cidr` gaps resolved in the user's repo (Next steps #2, verified 2026-12-27).
 6. PHASE 5 next: all three sub-items **COMPLETE** (2026-12-28): log hygiene (logs 288 KB total, disk 36% used, no rotation needed); resource snapshot repeat (Firefox RSS ~934 MB, 9 processes, 6/6 rows PASS, disk unchanged, consistent with 2026-12-27 baseline); design reproduction vs Avito inspection visual diff (3-col desktop grid + responsive horizontal scroll on mobile matches Avito; design has more blue-ish accent pixels; sizes differ by design viewport).
+7. PHASE 6 next: start with **explicit permission profiles** (codify autonomous actions vs ask: e.g., file-based job queue is autonomous, challenge completion via VNC is ask); task isolation already enforced (one worker per profile, verified by `tests/browser/profile_lock_test.py`); resource limits are next design item (candidate caps: ~2 GB RSS, job timeout, no new profile per task) — backup and rollback remain backlog (backup deferred until data model is known).
 
 ## Open decisions
 
