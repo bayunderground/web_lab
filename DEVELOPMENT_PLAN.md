@@ -11,6 +11,7 @@ Rule: mark a step done only when it has actually been verified, and note how.
 - **PHASE 4 progress (2026-12-26):** design reproduction page (`/avito-design`) implemented and verified: Avito-style header nav, card grid with blue accent #00aaff, responsive behavior (3-col desktop → horizontal scroll on mobile 375px per inspection data `docs/experiments/exp-avito-homepage-inspection-2026-12-24.md`); Playwright screenshots captured at desktop 1920×1080 and mobile 375×926 (`docs/experiments/exp-ph4-design-reproduction-2026-12-26.md`). Framework decision: Flask (3.1.1) confirmed over FastAPI per benchmark (`docs/experiments/exp-framework-benchmark-2026-12-25.md`).
 - **PHASE 5 started (2026-12-27):** resource snapshot of the offline mock parse pipeline PASS (no Avito traffic): duration 14.2 s, peak CPU 59.8 %, Firefox peak RSS 937 MB (8 processes), MemAvailable 5414→4700 MB during run, disk unchanged (`docs/experiments/exp-ph5-resource-snapshot-2026-12-27.md`). Technology decisions consolidated in `docs/decisions/technology-decisions-2026-12-27.md` (ADR-001…006: browser stack, framework, storage, parsing method, design reproduction, resource measurement).
 - **PHASE 5 closed (2026-12-28):** deliverable met (documented technology decisions + stable architecture; resource baseline measured and repeated).
+- **PHASE 6 started (2026-12-28):** first item drafted — explicit permission profiles. ADR-007 Proposed (`docs/decisions/ad7-explicit-permission-profiles.md`): four session-scoped profiles (development, parsing, testing, system) with explicit autonomous-vs-ask boundaries. Not yet verified in practice.
 
 ## Runtime reference (Raspberry Pi `pi5home`)
 
@@ -88,7 +89,7 @@ Rule: mark a step done only when it has actually been verified, and note how.
   - [x] Design reproduction vs Avito inspection visual diff (2026-12-28): mobile design 1020×7446 vs Avito 375×812; desktop design 1920×2836 vs Avito 1920×1080; design has more blue-ish pixels (688k desktop, 3098 mobile) vs Avito (11333, 3098); 3-col desktop grid with responsive horizontal scroll on mobile matches Avito inspection (`hasHorizontalScrollOnMobile: true`).
 
 - [ ] PHASE 6 — Controlled autonomy (started 2026-12-28)
-  - [ ] Explicit permission profiles (which actions the agent may take autonomously vs. ask; CLAUDE.md already encodes several)
+  - [ ] Explicit permission profiles — ADR-007 Proposed (`docs/decisions/ad7-explicit-permission-profiles.md`); drafted, not yet verified in practice
   - [ ] Task isolation (one job/profile at a time; worker model already enforces per profile)
   - [ ] Resource limits (CPU/RAM/disk guardrails for parse jobs)
   - [ ] Automated tests (worker reliability 5/5 mock PASS; profile lock PASS; cross-machine PASS — extend as Phase 6 work lands)
@@ -126,5 +127,6 @@ Rule: mark a step done only when it has actually been verified, and note how.
 - `docs/experiments/ph3-reliability-2026-12-01.md` — PHASE 3: worker reliability runs (2026-12-01).
 - `docs/experiments/avito-access-recovery-2026-11-27.md` — root cause, recovery procedure, runbook (2026-11-27).
 - `docs/experiments/exp-ph4-design-reproduction-2026-12-26.md` — PHASE 4: Avito-style design reproduction (2026-12-26).
+- `docs/decisions/ad7-explicit-permission-profiles.md` — ADR-007: explicit permission profiles for PHASE 6 controlled autonomy (2026-12-28).
 - `docs/experiments/exp-ph5-resource-snapshot-2026-12-27.md` — PHASE 5: offline mock parse resource snapshot (2026-12-27).
 - `docs/decisions/technology-decisions-2026-12-27.md` — PHASE 5: technology decisions consolidated (ADR-001…006: browser stack, framework, storage, parsing method, design reproduction, resource measurement).
