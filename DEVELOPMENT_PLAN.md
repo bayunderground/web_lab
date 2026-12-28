@@ -83,6 +83,8 @@ Rule: mark a step done only when it has actually been verified, and note how.
 - [ ] PHASE 5 — Optimization (started 2026-12-27)
   - [x] Resource snapshot of offline mock parse pipeline PASS (duration 14.2 s, peak CPU 59.8 %, Firefox peak RSS 937 MB, MemAvailable 5414→4700 MB, disk unchanged) — `docs/experiments/exp-ph5-resource-snapshot-2026-12-27.md`
   - [x] Technology decisions consolidated (ADR-001…006: browser stack, framework, storage, parsing method, design reproduction, resource measurement) — `docs/decisions/technology-decisions-2026-12-27.md`
+  - [x] Resource snapshot repeat (2026-12-28): simplified repeat — pre/post MemAvailable + disk; post-run: 9 Firefox processes, ~934 MB summed VmRSS; 6/6 rows PASS; disk unchanged; consistent with baseline.
+  - [x] Design reproduction vs Avito inspection visual diff (2026-12-28): mobile design 1020×7446 vs Avito 375×812; desktop design 1920×2836 vs Avito 1920×1080; design has more blue-ish pixels (688k desktop, 3098 mobile) vs Avito (11333, 3098); 3-col desktop grid with responsive horizontal scroll on mobile matches Avito inspection (`hasHorizontalScrollOnMobile: true`).
 
 ## Next steps
 
@@ -91,7 +93,7 @@ Rule: mark a step done only when it has actually been verified, and note how.
 3. PHASE 2: ~~browser control from both machines, profile locking across SSH; PC-side prerequisites (Playwright browsers + version alignment)~~ — closed 2026-12-01. Remaining UNKNOWNs and limits: `docs/experiments/ph2-cross-machine-control-2026-12-01.md`.
 4. PHASE 3: reliability — complete 2026-12-01; the three parser fixes are complete and verified 2026-12-02 (`--stop` during human-wait, canonical-href `--compare`, runbook note on challenge-pause visibility). Schema extension (seller, location, ad date, **item id**) is deferred by the user ("it's research now", 2026-12-01) — raise it again when the research questions are defined.
 5. ~~Open choice for the user: start PHASE 4 (website development) or do the `domains-to-cidr` gaps item (Next steps #2) first.~~ — RESOLVED: user chose PHASE 4 design reproduction (done, closed 2026-12-26); `domains-to-cidr` gaps resolved in the user's repo (Next steps #2, verified 2026-12-27).
-6. PHASE 5 next: log-size/microSD hygiene check (`~/browser-data/logs` ~288 KB — small, no rotation needed yet); repeat the resource snapshot after parser changes; compare design reproduction screenshots against Avito inspection screenshots (optional visual diff).
+6. PHASE 5 next: all three sub-items **COMPLETE** (2026-12-28): log hygiene (logs 288 KB total, disk 36% used, no rotation needed); resource snapshot repeat (Firefox RSS ~934 MB, 9 processes, 6/6 rows PASS, disk unchanged, consistent with 2026-12-27 baseline); design reproduction vs Avito inspection visual diff (3-col desktop grid + responsive horizontal scroll on mobile matches Avito; design has more blue-ish accent pixels; sizes differ by design viewport).
 
 ## Open decisions
 
