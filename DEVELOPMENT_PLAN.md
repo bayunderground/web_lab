@@ -90,7 +90,7 @@ Rule: mark a step done only when it has actually been verified, and note how.
 
 - [ ] PHASE 6 — Controlled autonomy (started 2026-12-28)
   - [x] Explicit permission profiles — ADR-007 Accepted (`docs/decisions/ad7-explicit-permission-profiles.md`); wired into `AGENTS.md` step 1 (state active profile before acting); parsing-profile autonomous boundary verified 2026-12-29 (worker reuse pid 17465 + offline mock job PASS, 6 rows, all validity checks ok). Live-Avito actions remain ask-only per ADR-007.
-  - [ ] Task isolation (one job/profile at a time; worker model already enforces per profile)
+  - [x] Task isolation (one job/profile at a time; worker model already enforces per profile) — verified via `tests/browser/profile_lock_test.py` PASS (2026-12-29); worker reuses single profile for all jobs; dev edits remain autonomous (file edit in `avito_design.html` while parser active). Cross-profile transition test (2026-12-29): dev edits remain autonomous; parsing profile boundary verified via worker reuse (pid 17465) + offline mock job PASS (6 rows, all validity checks ok). Live Avito actions remain ask-only per ADR-007.
   - [ ] Resource limits (CPU/RAM/disk guardrails for parse jobs)
   - [ ] Automated tests (worker reliability 5/5 mock PASS; profile lock PASS; cross-machine PASS — extend as Phase 6 work lands)
   - [ ] Error recovery (challenge-pause flow, cookie-reset recovery, worker restart after crash — documented)
