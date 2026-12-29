@@ -1,6 +1,6 @@
 # ADR-007: Explicit permission profiles for PHASE 6 controlled autonomy
 
-**Status:** Proposed  
+**Status:** Accepted  
 **Context:** PHASE 6 introduces controlled autonomy. The agent must not hold blanket permissions across all profiles, files, external services, and system configuration. We need explicit permission profiles that define, for each purpose, which actions are autonomous vs. require an explicit user ask. AGENTS.md §3 already encodes several ask-first rules (system packages, file/database deletion, browser-profile restart, deployment), but they are global — not scoped per activity or profile.  
 **Options considered:**  
 - Single blanket profile (simple but unsafe)  
