@@ -10,6 +10,7 @@ Full rules are in CLAUDE.md. If the two disagree, CLAUDE.md wins.
 3. Check which machine you are on (`hostname`, `uname -m`). The Raspberry Pi (`pi5home`, ARM64) is the execution server. The Ubuntu PC is the secondary development machine.
 4. Inspect the repository before changing anything.
 5. State the current phase and your plan in a few lines, then wait for approval if the plan needs it.
+6. **State which ADR-007 permission profile (development/parsing/testing/system) applies to the task before acting.**
 
 ## 2. Project in one paragraph
 
