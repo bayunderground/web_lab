@@ -5,13 +5,13 @@ Rule: mark a step done only when it has actually been verified, and note how.
 
 ## Current status
 
-- **Current phase:** PHASE 0–5 closed (2026-12-28), PHASE 6 (Controlled autonomy) started (2026-12-28). PHASE 3 Avito parsing works as a test workflow; schema extension deferred (research now).
-- **Last updated:** 2026-12-28
+- **Current phase:** PHASE 0–6 closed (2026-12-30). PHASE 3 Avito parsing works as a test workflow; schema extension deferred (research now). CLAUDE.md has no Phase 7 — project is in the mature/maintenance state per CLAUDE.md §16.
+- **Last updated:** 2026-12-30
 - **PHASE 4 started:** starter website scaffolded (`projects/websites/starter-site`) and smoke-tested PASS: Flask 3.1.1 + Jinja2 templates, vanilla HTML/CSS/JS, `/` and `/about` render, active-nav JS verified via Playwright in real Firefox.
 - **PHASE 4 progress (2026-12-26):** design reproduction page (`/avito-design`) implemented and verified: Avito-style header nav, card grid with blue accent #00aaff, responsive behavior (3-col desktop → horizontal scroll on mobile 375px per inspection data `docs/experiments/exp-avito-homepage-inspection-2026-12-24.md`); Playwright screenshots captured at desktop 1920×1080 and mobile 375×926 (`docs/experiments/exp-ph4-design-reproduction-2026-12-26.md`). Framework decision: Flask (3.1.1) confirmed over FastAPI per benchmark (`docs/experiments/exp-framework-benchmark-2026-12-25.md`).
 - **PHASE 5 started (2026-12-27):** resource snapshot of the offline mock parse pipeline PASS (no Avito traffic): duration 14.2 s, peak CPU 59.8 %, Firefox peak RSS 937 MB (8 processes), MemAvailable 5414→4700 MB during run, disk unchanged (`docs/experiments/exp-ph5-resource-snapshot-2026-12-27.md`). Technology decisions consolidated in `docs/decisions/technology-decisions-2026-12-27.md` (ADR-001…006: browser stack, framework, storage, parsing method, design reproduction, resource measurement).
 - **PHASE 5 closed (2026-12-28):** deliverable met (documented technology decisions + stable architecture; resource baseline measured and repeated).
-- **PHASE 6 started (2026-12-28):** first item — explicit permission profiles. ADR-007 Accepted (`docs/decisions/ad7-explicit-permission-profiles.md`); wired into `AGENTS.md` step 1 (state active profile before acting). Parsing-profile autonomous boundary verified 2026-12-29: worker reuse (pid 17465) + offline mock job PASS (6 rows, all validity checks ok). Live-Avito actions remain ask-only per ADR-007.
+- **PHASE 6 closed (2026-12-30):** all eight deliverables verified (explicit permission profiles ADR-007 Accepted, task isolation + profile lock PASS, resource limits preflight PASS, automated tests re-run PASS post-reboot, error recovery docs verified, logging measured 288 KB, backup procedures documented, rollback documented); CLAUDE.md §16 deliverable met ("A controlled autonomous development and parsing environment").
 
 ## Runtime reference (Raspberry Pi `pi5home`)
 
@@ -88,7 +88,7 @@ Rule: mark a step done only when it has actually been verified, and note how.
   - [x] Resource snapshot repeat (2026-12-28): simplified repeat — pre/post MemAvailable + disk; post-run: 9 Firefox processes, ~934 MB summed VmRSS; 6/6 rows PASS; disk unchanged; consistent with baseline.
   - [x] Design reproduction vs Avito inspection visual diff (2026-12-28): mobile design 1020×7446 vs Avito 375×812; desktop design 1920×2836 vs Avito 1920×1080; design has more blue-ish pixels (688k desktop, 3098 mobile) vs Avito (11333, 3098); 3-col desktop grid with responsive horizontal scroll on mobile matches Avito inspection (`hasHorizontalScrollOnMobile: true`).
 
-- [ ] PHASE 6 — Controlled autonomy (started 2026-12-28)
+- [x] PHASE 6 — Controlled autonomy (closed 2026-12-30)
   - [x] Explicit permission profiles — ADR-007 Accepted (`docs/decisions/ad7-explicit-permission-profiles.md`); wired into `AGENTS.md` step 1 (state active profile before acting); parsing-profile autonomous boundary verified 2026-12-29 (worker reuse pid 17465 + offline mock job PASS, 6 rows, all validity checks ok). Live-Avito actions remain ask-only per ADR-007.
   - [x] Task isolation (one job/profile at a time; worker model already enforces per profile) — verified via `tests/browser/profile_lock_test.py` PASS (2026-12-29); worker reuses single profile for all jobs; dev edits remain autonomous (file edit in `avito_design.html` while parser active). Cross-profile transition test (2026-12-29): dev edits remain autonomous; parsing profile boundary verified via worker reuse (pid 17465) + offline mock job PASS (6 rows, all validity checks ok). Live Avito actions remain ask-only per ADR-007.
   - [x] Resource limits (CPU/RAM/disk guardrails for parse jobs) — pre-flight check `scripts/preflight_resources.sh` (candidate caps: MemAvailable ≥ 4 GB, Firefox summed RSS ≤ 1.5 GB, disk free ≥ 15%); verified 2026-12-30 PASS with Firefox running (RSS 980 MB, MemAvailable 5.87 GB, disk 39%) and PASS on fresh state. Documented in AGENTS.md runbook (social enforcement, like ADR-007).
