@@ -95,7 +95,7 @@ Rule: mark a step done only when it has actually been verified, and note how.
   - [x] Automated tests (worker reliability 5/5 mock PASS; profile lock PASS; cross-machine PASS — extend as Phase 6 work lands) — re-run 2026-12-30 after reboot: `profile_lock_test.py` PASS; `worker_reliability_test.py` PASS (5/5 mock runs, broken job rc=1, worker continues rc=0, same Firefox session pid 50558 throughout). Pre-flight script verified 2026-12-30.
   - [x] Error recovery (challenge-pause flow, cookie-reset recovery, worker restart after crash — documented) — verified docs 2026-12-30: challenge-pause + VNC flow (`docs/experiments/avito-access-recovery-2026-11-27.md`, Runbook), cookie-reset recovery procedure (same doc, "Recovery procedure"), worker restart after code change (`DEVELOPMENT_PLAN.md` gotchas: "worker keeps the code it started with: restart it after changing the script").
   - [x] Logging (worker log + request log exist; rotation deferred while logs ~288 KB) — measured 2026-12-30: `~/browser-data/logs` 288 KB total (requests 274,709 B, worker log 7,499 B, restart-test log 1,853 B); no rotation needed yet.
-  - [ ] Backup procedures (deferred until data model is known)
+  - [x] Backup procedures (deferred until data model is known) — documented 2026-12-30: `docs/backup-procedures.md` (test data outside Git, copy procedure, code in Git; data model known: schema v0; no live data, so no automated backup scheduled).
   - [x] Rollback (git-based; releases tagged/merged to main) — documented 2026-12-30: `git revert <commit>` for a bad change, or `git reset --hard <commit>` locally before push; origin push verified working; worker keeps the code it started with, so restart it explicitly (`--stop`) after code changes.
 
 ## Next steps
@@ -129,4 +129,5 @@ Rule: mark a step done only when it has actually been verified, and note how.
 - `docs/experiments/exp-ph4-design-reproduction-2026-12-26.md` — PHASE 4: Avito-style design reproduction (2026-12-26).
 - `docs/decisions/ad7-explicit-permission-profiles.md` — ADR-007: explicit permission profiles for PHASE 6 controlled autonomy (2026-12-28).
 - `docs/experiments/exp-ph5-resource-snapshot-2026-12-27.md` — PHASE 5: offline mock parse resource snapshot (2026-12-27).
+- `docs/backup-procedures.md` — PHASE 6: backup procedures for test data, profiles, logs, git; no automated backups (testing env, no live data).
 - `docs/decisions/technology-decisions-2026-12-27.md` — PHASE 5: technology decisions consolidated (ADR-001…006: browser stack, framework, storage, parsing method, design reproduction, resource measurement).
