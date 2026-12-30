@@ -90,4 +90,5 @@ Run: `~/.venvs/web-lab-playwright/bin/python parsing/run_avito_search.py` (needs
 - Output is test data under `~/browser-data/data/` and `~/browser-data/logs/`, outside Git. Delete only with user approval.
 - If the challenge page appears on every run, the profile's session is flagged. With user approval, reset it by deleting the Avito cookies from the profile (exact command in `docs/experiments/avito-access-recovery-2026-11-27.md`, "Recovery procedure"). Never mask automation or solve challenges (CLAUDE.md 8.3).
 - Success is validated by content (cards, fields), not by HTTP status: Avito can deliver the real page after a self-resolving security check (439 + full content observed).
+- PHASE 6 pre-flight check (resource limits): run `scripts/preflight_resources.sh` before a parse job — thresholds MemAvailable ≥ 4 GB, Firefox summed RSS ≤ 1.5 GB, disk free ≥ 15%; exit 0 = OK (social enforcement per ADR-007, 2026-12-30).
 - Offline pipeline check (no Avito traffic): `--url file://$PWD/tests/browser/mock_avito_search.html --out ~/browser-data/data/mock-avito-search.jsonl`.

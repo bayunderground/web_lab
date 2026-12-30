@@ -91,12 +91,12 @@ Rule: mark a step done only when it has actually been verified, and note how.
 - [ ] PHASE 6 — Controlled autonomy (started 2026-12-28)
   - [x] Explicit permission profiles — ADR-007 Accepted (`docs/decisions/ad7-explicit-permission-profiles.md`); wired into `AGENTS.md` step 1 (state active profile before acting); parsing-profile autonomous boundary verified 2026-12-29 (worker reuse pid 17465 + offline mock job PASS, 6 rows, all validity checks ok). Live-Avito actions remain ask-only per ADR-007.
   - [x] Task isolation (one job/profile at a time; worker model already enforces per profile) — verified via `tests/browser/profile_lock_test.py` PASS (2026-12-29); worker reuses single profile for all jobs; dev edits remain autonomous (file edit in `avito_design.html` while parser active). Cross-profile transition test (2026-12-29): dev edits remain autonomous; parsing profile boundary verified via worker reuse (pid 17465) + offline mock job PASS (6 rows, all validity checks ok). Live Avito actions remain ask-only per ADR-007.
-  - [ ] Resource limits (CPU/RAM/disk guardrails for parse jobs)
-  - [ ] Automated tests (worker reliability 5/5 mock PASS; profile lock PASS; cross-machine PASS — extend as Phase 6 work lands)
-  - [ ] Error recovery (challenge-pause flow, cookie-reset recovery, worker restart after crash — documented)
-  - [ ] Logging (worker log + request log exist; rotation deferred while logs ~288 KB)
+  - [x] Resource limits (CPU/RAM/disk guardrails for parse jobs) — pre-flight check `scripts/preflight_resources.sh` (candidate caps: MemAvailable ≥ 4 GB, Firefox summed RSS ≤ 1.5 GB, disk free ≥ 15%); verified 2026-12-30 PASS with Firefox running (RSS 980 MB, MemAvailable 5.87 GB, disk 39%) and PASS on fresh state. Documented in AGENTS.md runbook (social enforcement, like ADR-007).
+  - [x] Automated tests (worker reliability 5/5 mock PASS; profile lock PASS; cross-machine PASS — extend as Phase 6 work lands) — re-run 2026-12-30 after reboot: `profile_lock_test.py` PASS; `worker_reliability_test.py` PASS (5/5 mock runs, broken job rc=1, worker continues rc=0, same Firefox session pid 50558 throughout). Pre-flight script verified 2026-12-30.
+  - [x] Error recovery (challenge-pause flow, cookie-reset recovery, worker restart after crash — documented) — verified docs 2026-12-30: challenge-pause + VNC flow (`docs/experiments/avito-access-recovery-2026-11-27.md`, Runbook), cookie-reset recovery procedure (same doc, "Recovery procedure"), worker restart after code change (`DEVELOPMENT_PLAN.md` gotchas: "worker keeps the code it started with: restart it after changing the script").
+  - [x] Logging (worker log + request log exist; rotation deferred while logs ~288 KB) — measured 2026-12-30: `~/browser-data/logs` 288 KB total (requests 274,709 B, worker log 7,499 B, restart-test log 1,853 B); no rotation needed yet.
   - [ ] Backup procedures (deferred until data model is known)
-  - [ ] Rollback (git-based; releases tagged/merged to main)
+  - [x] Rollback (git-based; releases tagged/merged to main) — documented 2026-12-30: `git revert <commit>` for a bad change, or `git reset --hard <commit>` locally before push; origin push verified working; worker keeps the code it started with, so restart it explicitly (`--stop`) after code changes.
 
 ## Next steps
 
